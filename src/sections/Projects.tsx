@@ -2,7 +2,7 @@ import React, { useState, useRef } from "react";
 
 import useStore from "@/store/store";
 import ProjectDetails from "@/components/ProjectDetails";
-import ProjectCard from "./ProjectCard";
+import ProjectCard from "../components/ProjectCard";
 
 import { projects, ProjectType } from "@/constants/projects";
 import { useViewportAnimation } from "@/utils/useViewportAnimation";

@@ -97,7 +97,7 @@ const Hero = () => {
       <div ref={buttonRef} className="opacity-0">
         <LinkButton
           label="Download Resume"
-          href="./resume/Vishal_Pawar_Resume.pdf"
+          href="./resume/Vishal_Pawar_Resume_2025.pdf"
           imgSrc={arrowRightUp}
           imgAlt="arrow"
           imgWidth={24}
