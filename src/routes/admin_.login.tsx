@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 
 export const Route = createFileRoute('/admin_/login')({
   component: Login,
@@ -9,7 +9,7 @@ function Login() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
-  async function signIn(event: FormEvent<HTMLFormElement>) {
+  async function signIn(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     setPending(true)
     setError('')
