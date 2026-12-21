@@ -4,16 +4,23 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "scripts": {
-    "dev": "vite dev",
+    "dev": "node --env-file-if-exists=.env.local ./node_modules/vite/bin/vite.js dev",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "dev:workers": "vite dev --config vite.workers.config.ts",
-    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs"
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
+    "db:provision-owner": "node --env-file-if-exists=.env.local scripts/provision-owner.mjs"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-start": "^1.170.1",
+    "@vshalpr/auth": "0.0.1",
+    "@vshalpr/database": "0.0.1",
+    "better-auth": "1.7.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -24,7 +31,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "@vshalpr/auth": "0.0.1",
     "@vshalpr/core": "0.0.1",
     "@vshalpr/forms": "0.0.1",
     "@vshalpr/media": "0.0.1",

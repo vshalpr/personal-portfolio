@@ -4,6 +4,12 @@ This branch starts the TanStack Start rebuild using Vite and pnpm. See the [mast
 
 ## Run locally
 
+Use Node.js 22.19 or later and the pnpm version declared in `package.json`.
+
+The `@vshalpr/*` dependencies are private. Before installing, authenticate to GitHub Packages with a classic personal access token that has `read:packages` and access to the ReLicore packages. Store it in your user-level npm configuration. [GitHub Packages authentication guide](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages)
+
+Confirm `npm whoami --registry=https://npm.pkg.github.com` returns your GitHub username, then run the install:
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
@@ -15,7 +21,8 @@ Open the URL printed by Vite. To verify the scaffold, run `pnpm build` and `pnpm
 
 - **Phase 3, Workers runtime.** Local preview passed for TanStack SSR and the pinned `@vshalpr/core@0.0.1` handling a same-origin request. Manual review passed. The check uses a synthetic Core module; database, auth, and feature endpoints are verified in their own phases.
 - **Phase 4, database.** PostgreSQL 18 in Docker and all nine migrations verified locally. Two concurrent reruns left the six journals unchanged. Local manual review passed. The disposable Neon branch and Worker/Hyperdrive check require access to the hosted services.
-- **Next phase, admin authentication.** When Phase 5 starts, decide how to provision the owner account before implementing sign-in.
+- **Phase 5, owner authentication.** The terminal command provisions the owner with public registration disabled. Sign-in, sign-out, and owner-only dashboard access passed automated checks on a disposable local database. Manual review pending.
+- **Next phase, dashboard shell.** After Phase 5 review, build the dashboard navigation in TanStack.
 
 - **Phase 1, starter.** Implemented on `codex/tanstack-portfolio`. Clean offline install, production build, type check, HTTP smoke check, and Intent skill lookup passed. Manual review passed.
 - **Phase 2, private package access.** Registry access, exact-version installs, and Node imports verified for 11 packages at `0.0.1`. Manual review passed. The dashboard will use custom TanStack screens and the published ReLicore APIs.
@@ -41,7 +48,7 @@ Open the URL printed by Vite. To verify the scaffold, run `pnpm build` and `pnpm
 
 ### Phase 3 manual review
 
-1. Run `pnpm install --frozen-lockfile` with your GitHub Packages authentication available.
+1. Follow [Run locally](#run-locally) to authenticate and install the dependencies.
 2. Run `pnpm dev:workers --host 127.0.0.1 --port 4183 --strictPort`.
 3. Open [the starter page](http://127.0.0.1:4183/) and confirm it shows **Portfolio**. Open [the Core smoke endpoint](http://127.0.0.1:4183/api/relicore-smoke) and refresh it twice. Confirm HTTP 200 and `{"ok":true,"service":"relicore-core"}` each time.
 4. Stop the preview. Run `pnpm dev` and confirm the normal starter still renders and `/api/relicore-smoke` returns 404.
@@ -59,3 +66,12 @@ Use a disposable Neon branch with a clean database and match the local PostgreSQ
 
 - [Neon connection methods](https://neon.com/docs/connect/choose-connection)
 - [Cloudflare Hyperdrive setup for Neon](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/neon/)
+
+
+### Phase 5 manual review
+
+1. Start the Phase 4 database and confirm its migrations have run. Add `BETTER_AUTH_URL=http://localhost:5173` and a local secret generated with `openssl rand -hex 32` to `.env.local`. Match the exact origin Vite prints. Keep the secret and owner password out of Git.
+2. Run `pnpm db:provision-owner` from an interactive terminal. Enter your owner name, email, and password at the prompts. Confirm the password is hidden and the command reports that it created the account.
+3. Run `pnpm dev --port 5173 --strictPort`. Open `/admin` in a private window and confirm it redirects to `/admin/login` with no registration option.
+4. Try an incorrect password once, then sign in with the correct password. Confirm the first attempt shows an error and the second opens **Dashboard**. Reload to confirm the session persists.
+5. Select **Sign out**, then open `/admin` again. Confirm it redirects to sign-in. The working database for these manual checks is local; hosted Worker auth needs the pending Neon and Hyperdrive validation.
