@@ -8,7 +8,8 @@
     "dev": "vite dev",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "dev:workers": "vite dev --config vite.workers.config.ts"
+    "dev:workers": "vite dev --config vite.workers.config.ts",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.171.0",
@@ -23,7 +24,15 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vshalpr/auth": "0.0.1",
     "@vshalpr/core": "0.0.1",
+    "@vshalpr/forms": "0.0.1",
+    "@vshalpr/media": "0.0.1",
+    "@vshalpr/permissions": "0.0.1",
+    "@vshalpr/seo": "0.0.1",
+    "@vshalpr/static-pages": "0.0.1",
+    "drizzle-orm": "0.45.2",
+    "pg": "8.23.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "wrangler": "^4.176.0"
