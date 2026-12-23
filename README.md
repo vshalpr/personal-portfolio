@@ -21,8 +21,9 @@ Open the URL printed by Vite. To verify the scaffold, run `pnpm build` and `pnpm
 
 - **Phase 3, Workers runtime.** Local preview passed for TanStack SSR and the pinned `@vshalpr/core@0.0.1` handling a same-origin request. Manual review passed. The check uses a synthetic Core module; database, auth, and feature endpoints are verified in their own phases.
 - **Phase 4, database.** PostgreSQL 18 in Docker and all nine migrations verified locally. Two concurrent reruns left the six journals unchanged. Local manual review passed. The disposable Neon branch and Worker/Hyperdrive check require access to the hosted services.
-- **Phase 5, owner authentication.** The terminal command provisions the owner with public registration disabled. Sign-in, sign-out, and owner-only dashboard access passed automated checks on a disposable local database. Manual review pending.
-- **Next phase, dashboard shell.** After Phase 5 review, build the dashboard navigation in TanStack.
+- **Phase 5, owner authentication.** The terminal command provisions the owner with public registration disabled. Local authentication and the follow-up rate-limit and owner-provisioning checks passed. Manual review passed.
+- **Phase 6, dashboard shell.** The owner passed the original shell checks. The shell and sign-in screen use shadcn/ui with the Base UI Nova preset and Tailwind CSS. The `sidebar-08` layout includes a persistent theme toggle, minimal overview, and sign-out confirmation. Chromium verified desktop and mobile flows.
+- **Next phase, contact form submissions.** After Phase 6 review, agree on the contact fields and implement submission storage and the dashboard inbox.
 
 - **Phase 1, starter.** Implemented on `codex/tanstack-portfolio`. Clean offline install, production build, type check, HTTP smoke check, and Intent skill lookup passed. Manual review passed.
 - **Phase 2, private package access.** Registry access, exact-version installs, and Node imports verified for 11 packages at `0.0.1`. Manual review passed. The dashboard will use custom TanStack screens and the published ReLicore APIs.
@@ -75,3 +76,10 @@ Use a disposable Neon branch with a clean database and match the local PostgreSQ
 3. Run `pnpm dev --port 5173 --strictPort`. Open `/admin` in a private window and confirm it redirects to `/admin/login` with no registration option.
 4. Try an incorrect password once, then sign in with the correct password. Confirm the first attempt shows an error and the second opens **Dashboard**. Reload to confirm the session persists.
 5. Select **Sign out**, then open `/admin` again. Confirm it redirects to sign-in. The working database for these manual checks is local; hosted Worker auth needs the pending Neon and Hyperdrive validation.
+
+### Phase 6 manual review
+
+1. With the local database and app running, open `/admin/submissions` while signed out. Confirm it redirects to sign-in. Use **Show password** and **Hide password** to check that the field retains its value without submitting. Try an incorrect password once, then sign in with the correct password.
+2. Confirm **Overview** shows one panel with a **View site** link, with spacing that matches **Submissions**. Switch to light mode and reload to confirm the preference persists. Switch back to dark mode, then open **Submissions** and reload to check the active link.
+3. At a phone width, focus the navigation toggle with Tab and open it with Enter. Check that Escape dismisses the drawer. Open it again and select **Overview**. Confirm the drawer closes and the page fits the viewport.
+4. Open **Vishal Pawar** in the sidebar footer and confirm the signed-in email appears below the name. Select **Sign out**, then **Cancel**, and confirm you remain signed in. Open the confirmation again and confirm sign-out. Revisit `/admin/submissions` and confirm it redirects to sign-in.
