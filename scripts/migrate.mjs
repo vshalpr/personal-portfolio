@@ -1,9 +1,10 @@
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
+import { and, eq, or, sql } from 'drizzle-orm'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
-import { FormsRepository } from '@vshalpr/forms'
+import { formDefinitionSchema, forms, FormsRepository } from '@vshalpr/forms'
 import pg from 'pg'
 import { contactForm } from '../src/contact-form.ts'
 
@@ -26,6 +27,15 @@ if (!connectionString) {
   throw new Error('Set DATABASE_URL to a direct PostgreSQL connection string.')
 }
 
+const emailTo = process.env.CONTACT_EMAIL_TO?.trim()
+const notification = {
+  enabled: Boolean(emailTo),
+  recipients: emailTo ? [emailTo] : [],
+}
+if (!formDefinitionSchema.shape.notification.safeParse(notification).success) {
+  throw new Error('Set CONTACT_EMAIL_TO to a single owner email address.')
+}
+
 const client = new pg.Client({ connectionString, connectionTimeoutMillis: 10_000 })
 let activeStream = 'connection'
 try {
@@ -39,9 +49,24 @@ try {
     console.log(`${name}: checked ${count} packaged migration(s)`)
   }
   activeStream = 'contact form setup'
-  const forms = new FormsRepository(db)
-  if (!(await forms.getFormByKey(contactForm.key))) {
-    await forms.createForm(contactForm)
+  const repository = new FormsRepository(db)
+  if (!(await repository.getFormByKey(contactForm.key))) {
+    await repository.createForm({ ...contactForm, notification })
+  } else {
+    // Bump the form revision when its recipient changes so in-flight submissions
+    // cannot commit a notification built from the previous settings.
+    await db.update(forms).set({
+      notificationEnabled: notification.enabled,
+      notificationRecipients: notification.recipients,
+      revision: sql`${forms.revision} + 1`,
+      updatedAt: new Date(),
+    }).where(and(
+      eq(forms.key, contactForm.key),
+      or(
+        sql`${forms.notificationEnabled} is distinct from ${notification.enabled}`,
+        sql`${forms.notificationRecipients} is distinct from ${JSON.stringify(notification.recipients)}::jsonb`,
+      ),
+    ))
   }
   console.log('contact: checked form definition')
 } catch (error) {

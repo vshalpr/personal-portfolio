@@ -24,7 +24,8 @@ Open the URL printed by Vite. To verify the scaffold, run `pnpm build` and `pnpm
 - **Phase 5, owner authentication.** The terminal command provisions the owner with public registration disabled. Local authentication and the follow-up rate-limit and owner-provisioning checks passed. Manual review passed.
 - **Phase 6, dashboard shell.** The shell and sign-in screen use shadcn/ui with the Base UI Nova preset and Tailwind CSS. The `sidebar-08` layout includes a persistent theme toggle, minimal overview, and sign-out confirmation. Manual checks and the delegated review passed.
 - **Phase 7, contact form submissions.** ReLicore stores required Name, Email, and Message fields. The owner inbox supports search, status filtering, sorting, and refresh. It uses a paginated TanStack Table on desktop and auto-loading cards on smaller screens. Local PostgreSQL, HTTP, and responsive inbox checks passed with a simulated Turnstile Siteverify response. Live widget verification and manual review are pending.
-- **Next phase, contact email notifications.** Choose the email provider after the Phase 7 review.
+- **Phase 8, contact email notifications.** Valid submissions can notify the owner through Resend. The production build passed a local PostgreSQL smoke check with simulated Turnstile and Resend responses, including delivery failure and retry. Live inbox delivery and manual review are pending.
+- **Next phase, Home content publishing.** Define editable fields for About, Projects, Skills, and Contact before implementing draft and publish.
 
 - **Phase 1, starter.** Implemented on `codex/tanstack-portfolio`. Clean offline install, production build, type check, HTTP smoke check, and Intent skill lookup passed. Manual review passed.
 - **Phase 2, private package access.** Registry access, exact-version installs, and Node imports verified for 11 packages at `0.0.1`. Manual review passed. The dashboard will use custom TanStack screens and the published ReLicore APIs.
@@ -103,3 +104,13 @@ Use a disposable Neon branch with a clean database and match the local PostgreSQ
   "turnstileToken": "PASTE_FRESH_TOKEN_HERE"
 }
 ```
+
+### Phase 8 manual review
+
+1. Verify a sending domain in Resend and create a sending API key. Set `RESEND_API_KEY`, `CONTACT_EMAIL_FROM` (a sender on the verified domain), and `CONTACT_EMAIL_TO` (one owner inbox) in `.env.local`. Use server-side environment settings on the deployment and keep the key out of Git. [Resend sending domains](https://resend.com/docs/dashboard/domains/introduction) · [Resend send API](https://resend.com/docs/api-reference/emails/send-email)
+2. Run `pnpm db:migrate` with `CONTACT_EMAIL_TO` set for the target database, then restart the app. The migration updates the existing form's notification recipient. Earlier submissions remain in the dashboard and are excluded from email delivery. Clear `CONTACT_EMAIL_TO` and rerun the migration to disable email for future submissions.
+3. Submit one valid request using a fresh Turnstile token as in Phase 7. Confirm HTTP 204, one matching entry under **Submissions**, and one owner email with the visitor's name, email address, and message. Submit invalid data with a fresh token and confirm neither a dashboard entry nor an email appears.
+
+ReLicore commits each submission and its queued notification together. If `RESEND_API_KEY` or `CONTACT_EMAIL_FROM` is missing, the job stays eligible and uses no delivery attempts. If Resend rejects a request or times out, the job becomes eligible for retry after a delay. With credentials set, each new valid submission attempts one eligible job.
+
+Run `pnpm contact:retry-email` with `DATABASE_URL`, `RESEND_API_KEY`, and `CONTACT_EMAIL_FROM` to attempt one eligible job. The command reports whether Resend accepted the email or the queue had no eligible jobs. It exits with a nonzero status if a send fails. Delivery is capped at five attempts. Each job retains the recipient recorded when it was created and the sender recorded at its first attempt, so retries keep the same payload and submission key. Resend deduplicates these requests for 24 hours. [Resend idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys)

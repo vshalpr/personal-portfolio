@@ -1,8 +1,21 @@
-import { FormsRepository, FormsServiceImpl } from '@vshalpr/forms'
+import { FormsServiceImpl } from '@vshalpr/forms'
 import { createPermissions } from '@vshalpr/permissions'
-import { getAuth, getDatabase } from './auth.server'
+import { getAuth, getDatabase } from './auth.server.ts'
+import { contactEmailConfig } from './contact-email.server.ts'
+import { ContactFormsRepository, deliverContactNotification } from './contact-notifications.server.ts'
 
-let forms: FormsServiceImpl | undefined
+class ContactFormsService extends FormsServiceImpl {
+  override async deliverPendingNotifications() {
+    try {
+      await deliverContactNotification(getDatabase())
+    } catch {
+      // ReLicore has already committed the submission when delivery starts.
+      console.error('Contact notification queue could not be processed')
+    }
+  }
+}
+
+let forms: ContactFormsService | undefined
 
 export function getFormsService() {
   if (forms) return forms
@@ -18,11 +31,12 @@ export function getFormsService() {
       }
     : undefined
 
-  forms = new FormsServiceImpl(new FormsRepository(db), {
+  forms = new ContactFormsService(new ContactFormsRepository(db), {
     db,
     auth,
     permissions: createPermissions({ db, auth }),
     turnstile,
+    email: contactEmailConfig,
   })
   return forms
 }

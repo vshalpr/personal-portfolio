@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "dev:workers": "vite dev --config vite.workers.config.ts",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
-    "db:provision-owner": "node --env-file-if-exists=.env.local scripts/provision-owner.mjs"
+    "db:provision-owner": "node --env-file-if-exists=.env.local scripts/provision-owner.mjs",
+    "contact:retry-email": "node --env-file-if-exists=.env.local scripts/retry-contact-email.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
