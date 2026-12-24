@@ -3,7 +3,9 @@ import { dirname, resolve } from 'node:path'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
+import { FormsRepository } from '@vshalpr/forms'
 import pg from 'pg'
+import { contactForm } from '../src/contact-form.ts'
 
 const require = createRequire(import.meta.url)
 const streams = [
@@ -36,6 +38,12 @@ try {
     await migrate(db, { migrationsSchema: 'drizzle', migrationsTable, migrationsFolder })
     console.log(`${name}: checked ${count} packaged migration(s)`)
   }
+  activeStream = 'contact form setup'
+  const forms = new FormsRepository(db)
+  if (!(await forms.getFormByKey(contactForm.key))) {
+    await forms.createForm(contactForm)
+  }
+  console.log('contact: checked form definition')
 } catch (error) {
   console.error(`Migration failed during ${activeStream}${error.code ? ` (code ${error.code})` : ''}.`)
   process.exitCode = 1

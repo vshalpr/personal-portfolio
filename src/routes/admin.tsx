@@ -1,6 +1,6 @@
-import { createFileRoute, Link, Outlet, redirect, useMatch } from '@tanstack/react-router'
+import { createFileRoute, Link, Outlet, useMatch } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { appendResponseHeader, getCookie, getRequestHeaders, setResponseHeader } from '@tanstack/react-start/server'
+import { getCookie } from '@tanstack/react-start/server'
 import { ChevronRightIcon, ChevronsUpDownIcon, InboxIcon, LayoutDashboardIcon, LogOutIcon, MoonIcon, PanelTopIcon, SunIcon, UserRoundIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -17,23 +17,14 @@ import {
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar,
 } from '@/components/ui/sidebar'
 import { Spinner } from '@/components/ui/spinner'
-import { getAuth, getDashboardSession } from '../server/auth.server'
+import { requireDashboardOwner } from '../server/auth.server'
 import dashboardStyles from '../styles.css?url'
 
 const themeCookie = 'portfolio-admin-theme'
 const ownerName = 'Vishal Pawar'
 
 const requireOwner = createServerFn().handler(async () => {
-  setResponseHeader('Cache-Control', 'private, no-store')
-  const { response: session, headers } = await getDashboardSession(getRequestHeaders())
-  for (const cookie of headers.getSetCookie()) {
-    appendResponseHeader('Set-Cookie', cookie)
-  }
-  const user = session?.user
-  const role = user && 'role' in user ? user.role : undefined
-  if (!user || typeof role !== 'string' || !getAuth().isSuperAdmin({ userId: user.id, role })) {
-    throw redirect({ to: '/admin/login' })
-  }
+  const user = await requireDashboardOwner()
   return {
     dashboardTheme: getCookie(themeCookie) === 'light' ? 'light' as const : 'dark' as const,
     ownerEmail: user.email,
@@ -121,7 +112,7 @@ function DashboardNavigation() {
                     render={
                       <Link
                         to={to}
-                        activeOptions={{ exact: true }}
+                        activeOptions={{ exact: true, includeSearch: false }}
                         activeProps={{ 'aria-current': 'page', 'data-active': '' }}
                         preload={false}
                         onClick={() => setOpenMobile(false)}

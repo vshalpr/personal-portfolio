@@ -22,8 +22,9 @@ Open the URL printed by Vite. To verify the scaffold, run `pnpm build` and `pnpm
 - **Phase 3, Workers runtime.** Local preview passed for TanStack SSR and the pinned `@vshalpr/core@0.0.1` handling a same-origin request. Manual review passed. The check uses a synthetic Core module; database, auth, and feature endpoints are verified in their own phases.
 - **Phase 4, database.** PostgreSQL 18 in Docker and all nine migrations verified locally. Two concurrent reruns left the six journals unchanged. Local manual review passed. The disposable Neon branch and Worker/Hyperdrive check require access to the hosted services.
 - **Phase 5, owner authentication.** The terminal command provisions the owner with public registration disabled. Local authentication and the follow-up rate-limit and owner-provisioning checks passed. Manual review passed.
-- **Phase 6, dashboard shell.** The owner passed the original shell checks. The shell and sign-in screen use shadcn/ui with the Base UI Nova preset and Tailwind CSS. The `sidebar-08` layout includes a persistent theme toggle, minimal overview, and sign-out confirmation. Chromium verified desktop and mobile flows.
-- **Next phase, contact form submissions.** After Phase 6 review, agree on the contact fields and implement submission storage and the dashboard inbox.
+- **Phase 6, dashboard shell.** The shell and sign-in screen use shadcn/ui with the Base UI Nova preset and Tailwind CSS. The `sidebar-08` layout includes a persistent theme toggle, minimal overview, and sign-out confirmation. Manual checks and the delegated review passed.
+- **Phase 7, contact form submissions.** ReLicore stores required Name, Email, and Message fields. The owner inbox supports search, status filtering, sorting, and refresh. It uses a paginated TanStack Table on desktop and auto-loading cards on smaller screens. Local PostgreSQL, HTTP, and responsive inbox checks passed with a simulated Turnstile Siteverify response. Live widget verification and manual review are pending.
+- **Next phase, contact email notifications.** Choose the email provider after the Phase 7 review.
 
 - **Phase 1, starter.** Implemented on `codex/tanstack-portfolio`. Clean offline install, production build, type check, HTTP smoke check, and Intent skill lookup passed. Manual review passed.
 - **Phase 2, private package access.** Registry access, exact-version installs, and Node imports verified for 11 packages at `0.0.1`. Manual review passed. The dashboard will use custom TanStack screens and the published ReLicore APIs.
@@ -83,3 +84,22 @@ Use a disposable Neon branch with a clean database and match the local PostgreSQ
 2. Confirm **Overview** shows one panel with a **View site** link, with spacing that matches **Submissions**. Switch to light mode and reload to confirm the preference persists. Switch back to dark mode, then open **Submissions** and reload to check the active link.
 3. At a phone width, focus the navigation toggle with Tab and open it with Enter. Check that Escape dismisses the drawer. Open it again and select **Overview**. Confirm the drawer closes and the page fits the viewport.
 4. Open **Vishal Pawar** in the sidebar footer and confirm the signed-in email appears below the name. Select **Sign out**, then **Cancel**, and confirm you remain signed in. Open the confirmation again and confirm sign-out. Revisit `/admin/submissions` and confirm it redirects to sign-in.
+
+### Phase 7 manual review
+
+1. Run `pnpm db:migrate` twice against the local database. Expect `contact: checked form definition` each time. Sign in and open **Submissions**. A fresh database shows **No contact submissions yet**.
+2. Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in `.env.local` and restart the app. Use a test widget with real keys, the hostname from `BETTER_AUTH_URL`, and the action `form-contact`. Obtain a fresh token from the widget for each valid request. Cloudflare dummy keys return `example.com` as the hostname and omit the action. [Widget configuration](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/) · [Test key response](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
+3. Send a JSON `POST` to `/api/contact` with the body below, replacing the token placeholder. Expect HTTP 204. Reload **Submissions** and confirm the sender, email, message, and UTC timestamp appear in the top table row. Narrow the window and confirm the same submission appears as a card.
+4. Repeat with a fresh token and an invalid email or blank message. Expect HTTP 400 and confirm no new inbox entry. Sign out and open `/admin/submissions` directly. Confirm it redirects to sign-in.
+5. In the signed-in inbox, apply and clear a search, change the sort direction, then click **Refresh**. With more submissions than the selected page size, check **Previous** and **Next** on desktop and scroll to load more cards on a smaller screen.
+
+```json
+{
+  "values": {
+    "name": "Test Visitor",
+    "email": "visitor@example.test",
+    "message": "Manual Phase 7 check"
+  },
+  "turnstileToken": "PASTE_FRESH_TOKEN_HERE"
+}
+```
