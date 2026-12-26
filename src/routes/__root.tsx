@@ -8,6 +8,9 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: 'Portfolio' },
     ],
+    links: [
+      { rel: 'icon', href: '/favicon.ico', sizes: 'any' },
+    ],
   }),
   component: Outlet,
   shellComponent: RootDocument,

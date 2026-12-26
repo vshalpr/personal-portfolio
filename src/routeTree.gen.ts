@@ -12,10 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminHomeRouteImport } from './routes/admin.home'
 import { Route as AdminSubmissionsRouteImport } from './routes/admin.submissions'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as ApiContactRouteImport } from './routes/api.contact'
 import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
+import { Route as ApiStaticPagesPublicPageKeyRouteImport } from './routes/api.static-pages.public.$pageKey'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -30,6 +32,11 @@ const AdminRoute = AdminRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminHomeRoute = AdminHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSubmissionsRoute = AdminSubmissionsRouteImport.update({
@@ -52,61 +59,79 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStaticPagesPublicPageKeyRoute =
+  ApiStaticPagesPublicPageKeyRouteImport.update({
+    id: '/api/static-pages/public/$pageKey',
+    path: '/api/static-pages/public/$pageKey',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/admin/home': typeof AdminHomeRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/login': typeof AdminLoginRoute
   '/api/contact': typeof ApiContactRoute
   '/admin/': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/static-pages/public/$pageKey': typeof ApiStaticPagesPublicPageKeyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin/home': typeof AdminHomeRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/login': typeof AdminLoginRoute
   '/api/contact': typeof ApiContactRoute
   '/admin': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/static-pages/public/$pageKey': typeof ApiStaticPagesPublicPageKeyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/admin/home': typeof AdminHomeRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin_/login': typeof AdminLoginRoute
   '/api/contact': typeof ApiContactRoute
   '/admin/': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/static-pages/public/$pageKey': typeof ApiStaticPagesPublicPageKeyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/admin'
+    | '/admin/home'
     | '/admin/submissions'
     | '/admin/login'
     | '/api/contact'
     | '/admin/'
     | '/api/auth/$'
+    | '/api/static-pages/public/$pageKey'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin/home'
     | '/admin/submissions'
     | '/admin/login'
     | '/api/contact'
     | '/admin'
     | '/api/auth/$'
+    | '/api/static-pages/public/$pageKey'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/admin/home'
     | '/admin/submissions'
     | '/admin_/login'
     | '/api/contact'
     | '/admin/'
     | '/api/auth/$'
+    | '/api/static-pages/public/$pageKey'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -115,6 +140,7 @@ export interface RootRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   ApiContactRoute: typeof ApiContactRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiStaticPagesPublicPageKeyRoute: typeof ApiStaticPagesPublicPageKeyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -138,6 +164,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/home': {
+      id: '/admin/home'
+      path: '/home'
+      fullPath: '/admin/home'
+      preLoaderRoute: typeof AdminHomeRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/submissions': {
@@ -168,15 +201,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/static-pages/public/$pageKey': {
+      id: '/api/static-pages/public/$pageKey'
+      path: '/api/static-pages/public/$pageKey'
+      fullPath: '/api/static-pages/public/$pageKey'
+      preLoaderRoute: typeof ApiStaticPagesPublicPageKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AdminRouteChildren {
+  AdminHomeRoute: typeof AdminHomeRoute
   AdminSubmissionsRoute: typeof AdminSubmissionsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminHomeRoute: AdminHomeRoute,
   AdminSubmissionsRoute: AdminSubmissionsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
@@ -189,6 +231,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   ApiContactRoute: ApiContactRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiStaticPagesPublicPageKeyRoute: ApiStaticPagesPublicPageKeyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

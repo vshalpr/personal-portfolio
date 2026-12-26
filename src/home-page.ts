@@ -1,0 +1,571 @@
+import type { AdminDocumentField } from '@vshalpr/core'
+import type { StaticPageDefinition } from '@vshalpr/static-pages'
+import { z } from 'zod'
+
+export const homeSectionKeys = ['about', 'projects', 'skills', 'contact'] as const
+export type HomeSectionKey = (typeof homeSectionKeys)[number]
+
+export const homeSectionMeta: Record<HomeSectionKey, { label: string; description: string }> = {
+  about: {
+    label: 'About',
+    description: 'Hero introduction, biography, and optional primary link.',
+  },
+  projects: {
+    label: 'Projects',
+    description: 'Featured work, summaries, tech stacks, images, and links.',
+  },
+  skills: {
+    label: 'Skills',
+    description: 'Grouped areas of expertise and core technologies.',
+  },
+  contact: {
+    label: 'Contact',
+    description: 'Contact section copy, optional email link, and social profiles.',
+  },
+}
+
+export function parseHomeEditorSearch(input: unknown): { section?: HomeSectionKey } {
+  const value = input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
+  const section = value.section
+  if (typeof section === 'string' && (homeSectionKeys as readonly string[]).includes(section)) {
+    return { section: section as HomeSectionKey }
+  }
+  return {}
+}
+
+export function splitCommaList(raw: string): string[] {
+  return raw
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function requiredText(label: string, maxLength: number) {
+  return z
+    .string()
+    .trim()
+    .min(1, `${label} is required.`)
+    .max(maxLength, `${label} must be ${maxLength} characters or fewer.`)
+}
+
+function optionalText(label: string, maxLength: number) {
+  return z
+    .string()
+    .trim()
+    .max(maxLength, `${label} must be ${maxLength} characters or fewer.`)
+}
+
+function isHttpUrl(value: string) {
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+function isSafeRootRelativePath(value: string) {
+  return (
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !/[\s\u0000-\u001f\u007f]/.test(value)
+  )
+}
+
+function httpUrlSchema(label: string) {
+  return z
+    .string()
+    .trim()
+    .min(1, `${label} is required.`)
+    .max(500, `${label} must be 500 characters or fewer.`)
+    .refine(isHttpUrl, `${label} must be a valid http:// or https:// URL.`)
+}
+
+function optionalHttpUrlSchema(label: string) {
+  return z
+    .string()
+    .trim()
+    .max(500, `${label} must be 500 characters or fewer.`)
+    .refine((value) => value === '' || isHttpUrl(value), `${label} must be a valid http:// or https:// URL.`)
+}
+
+function optionalPublicUrlOrPathSchema(label: string) {
+  return z
+    .string()
+    .trim()
+    .max(500, `${label} must be 500 characters or fewer.`)
+    .refine(
+      (value) => value === '' || isHttpUrl(value) || isSafeRootRelativePath(value),
+      `${label} must be a valid http:// or https:// URL or a root-relative path starting with /.`,
+    )
+}
+
+export const aboutSectionSchema = z
+  .object({
+    headline: requiredText('Headline', 120),
+    role: requiredText('Role', 160),
+    intro: requiredText('Intro', 400),
+    heading: requiredText('About heading', 120),
+    bio: requiredText('Biography', 2000),
+    ctaLabel: optionalText('CTA label', 60),
+    ctaUrl: optionalPublicUrlOrPathSchema('CTA URL'),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    const hasLabel = value.ctaLabel.length > 0
+    const hasUrl = value.ctaUrl.length > 0
+    if (hasLabel && !hasUrl) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ctaUrl'],
+        message: 'CTA URL is required when a CTA label is set.',
+      })
+    } else if (!hasLabel && hasUrl) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ctaLabel'],
+        message: 'CTA label is required when a CTA URL is set.',
+      })
+    }
+  })
+
+export const projectItemSchema = z
+  .object({
+    title: requiredText('Project title', 120),
+    summary: requiredText('Project summary', 200),
+    description: requiredText('Project description', 1200),
+    technologies: z
+      .array(requiredText('Technology', 50))
+      .min(1, 'Add at least one technology.')
+      .max(15, 'Add at most 15 technologies.'),
+    year: optionalText('Year', 20),
+    imageUrl: optionalPublicUrlOrPathSchema('Image URL'),
+    imageAlt: optionalText('Image alt text', 160),
+    liveUrl: optionalHttpUrlSchema('Live URL'),
+    repoUrl: optionalHttpUrlSchema('Repository URL'),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.imageUrl.length > 0 && value.imageAlt.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['imageAlt'],
+        message: 'Image alt text is required when an image URL is set.',
+      })
+    }
+  })
+
+export const projectsSectionSchema = z
+  .object({
+    heading: requiredText('Projects heading', 120),
+    intro: optionalText('Projects intro', 400),
+    items: z
+      .array(projectItemSchema)
+      .min(1, 'Include at least one project.')
+      .max(12, 'Include at most 12 projects.'),
+  })
+  .strict()
+
+export const skillGroupSchema = z
+  .object({
+    title: requiredText('Group title', 120),
+    description: requiredText('Group description', 500),
+    skills: z
+      .array(requiredText('Skill', 50))
+      .min(1, 'Add at least one skill.')
+      .max(20, 'Add at most 20 skills.'),
+  })
+  .strict()
+
+export const skillsSectionSchema = z
+  .object({
+    heading: requiredText('Skills heading', 120),
+    intro: optionalText('Skills intro', 400),
+    groups: z
+      .array(skillGroupSchema)
+      .min(1, 'Include at least one skill group.')
+      .max(12, 'Include at most 12 skill groups.'),
+  })
+  .strict()
+
+export const socialLinkSchema = z
+  .object({
+    label: requiredText('Link label', 60),
+    url: httpUrlSchema('Social link URL'),
+  })
+  .strict()
+
+export const contactSectionSchema = z
+  .object({
+    heading: requiredText('Contact heading', 120),
+    intro: requiredText('Contact intro', 500),
+    email: z
+      .string()
+      .trim()
+      .max(254, 'Email must be 254 characters or fewer.')
+      .refine(
+        (value) => value === '' || z.email().safeParse(value).success,
+        'Enter a valid email address.',
+      ),
+    submitLabel: requiredText('Submit button label', 60),
+    socialLinks: z
+      .array(socialLinkSchema)
+      .max(8, 'Include at most 8 social links.'),
+  })
+  .strict()
+
+export type AboutSection = z.infer<typeof aboutSectionSchema>
+export type ProjectItem = z.infer<typeof projectItemSchema>
+export type ProjectsSection = z.infer<typeof projectsSectionSchema>
+export type SkillGroup = z.infer<typeof skillGroupSchema>
+export type SkillsSection = z.infer<typeof skillsSectionSchema>
+export type SocialLink = z.infer<typeof socialLinkSchema>
+export type ContactSection = z.infer<typeof contactSectionSchema>
+
+export type HomeSections = {
+  about: AboutSection
+  projects: ProjectsSection
+  skills: SkillsSection
+  contact: ContactSection
+}
+
+export const homeSectionSchemas = {
+  about: aboutSectionSchema,
+  projects: projectsSectionSchema,
+  skills: skillsSectionSchema,
+  contact: contactSectionSchema,
+} as const
+
+export const defaultHomeSections: HomeSections = {
+  about: {
+    headline: 'Vishal Pawar',
+    role: 'Full-Stack Developer & Indie Game Developer',
+    intro: 'Passionate about creating reliable web applications and intuitive interactive digital experiences.',
+    heading: 'Turning Concepts into Code',
+    bio: 'I am a full-stack developer with a strong interest in game development, dedicated to building responsive web applications and efficient backend systems that blend clean engineering with thoughtful user experience.',
+    ctaLabel: 'Download Resume',
+    ctaUrl: '/resume/Vishal_Pawar_Resume_2025.pdf',
+  },
+  projects: {
+    heading: 'Highlighting My Best Work',
+    intro: 'Selected full-stack projects focused on developer tools, learning platforms, and web applications.',
+    items: [
+      {
+        title: 'Web Weaver',
+        summary: 'No-code website builder.',
+        description:
+          'Web Weaver makes website building effortless—no coding needed. Customize templates with just a few clicks. Note: The project is still in development and may not work as intended.',
+        technologies: [
+          'Next.js',
+          'Tailwind CSS',
+          'Aceternity UI',
+          'TypeScript',
+          'MongoDB',
+          'Clerk',
+          'Cloudinary',
+          'Zustand',
+          'Prisma',
+        ],
+        year: '2024',
+        imageUrl: '',
+        imageAlt: '',
+        liveUrl: 'https://web-weaver-psi.vercel.app/',
+        repoUrl: 'https://github.com/Neel3301/Web-Weaver',
+      },
+      {
+        title: 'PsychoCoders',
+        summary: 'Practice DSA.',
+        description:
+          'PsychoCoders makes DSA practice engaging, with a profile dashboard to track progress and problem-solving stats by difficulty. Solve problems in C++, Java, or Python.',
+        technologies: ['React.js', 'Tailwind CSS', 'Node.js', 'Express.js', 'MongoDB'],
+        year: '2024',
+        imageUrl: '',
+        imageAlt: '',
+        liveUrl: 'https://psychocoders.vercel.app/',
+        repoUrl: 'https://github.com/vishalpawar26/PsychoCoders',
+      },
+      {
+        title: 'AnonNotes',
+        summary: 'Send anonymous messages.',
+        description:
+          'AnonNotes fosters anonymous, supportive communication, allowing users to send anonymous messages, questions, or notes to others. With secure storage and easy access, it ensures privacy while promoting kindness and connection.',
+        technologies: ['Next.js', 'Tailwind CSS', 'shadcn/ui', 'TypeScript', 'MongoDB', 'NodeMailer'],
+        year: '2024',
+        imageUrl: '',
+        imageAlt: '',
+        liveUrl: 'https://anonnotes.vercel.app/',
+        repoUrl: 'https://github.com/vishalpawar26/anonnotes',
+      },
+    ],
+  },
+  skills: {
+    heading: 'Areas of Expertise',
+    intro: 'Core technologies and disciplines I use to take products from idea to production.',
+    groups: [
+      {
+        title: 'Full-Stack Web Development',
+        description: 'Building end-to-end web applications with modern full-stack frameworks and typed APIs.',
+        skills: ['TypeScript', 'Node.js', 'Express.js', 'REST APIs', 'MERN Stack'],
+      },
+      {
+        title: 'Frontend & UI Engineering',
+        description: 'Creating dynamic, responsive, and accessible interfaces with modern React toolchains.',
+        skills: ['React.js', 'Next.js', 'TanStack Start', 'Tailwind CSS', 'Figma'],
+      },
+      {
+        title: 'Backend & Databases',
+        description: 'Designing secure server-side applications, schemas, and reliable data workflows.',
+        skills: ['PostgreSQL', 'MongoDB', 'Drizzle ORM', 'Prisma', 'Authentication'],
+      },
+      {
+        title: 'Game Development & Problem Solving',
+        description: 'Creating interactive 2D/3D mechanics and solving complex algorithmic problems efficiently.',
+        skills: ['Unity', 'C#', 'C++', 'Data Structures', 'Algorithms'],
+      },
+    ],
+  },
+  contact: {
+    heading: 'Let’s Explore New Possibilities',
+    intro: 'Have a question or project idea? Send a message through the form below and let’s connect.',
+    email: '',
+    submitLabel: 'Send message',
+    socialLinks: [
+      { label: 'GitHub', url: 'https://github.com/vishalpawar26' },
+      { label: 'LinkedIn', url: 'https://www.linkedin.com/in/vishal-r-pawar/' },
+    ],
+  },
+}
+
+const aboutFields: readonly AdminDocumentField[] = [
+  { key: 'headline', label: 'Headline', type: 'text', required: true },
+  { key: 'role', label: 'Role', type: 'text', required: true },
+  { key: 'intro', label: 'Intro', type: 'textarea', required: true },
+  { key: 'heading', label: 'About heading', type: 'text', required: true },
+  { key: 'bio', label: 'Biography', type: 'textarea', required: true },
+  { key: 'ctaLabel', label: 'CTA label', type: 'text' },
+  { key: 'ctaUrl', label: 'CTA URL', type: 'url' },
+]
+
+const projectsFields: readonly AdminDocumentField[] = [
+  { key: 'heading', label: 'Projects heading', type: 'text', required: true },
+  { key: 'intro', label: 'Projects intro', type: 'textarea' },
+  {
+    key: 'items',
+    label: 'Projects',
+    type: 'repeatable',
+    minItems: 1,
+    maxItems: 12,
+    itemFields: [
+      { key: 'title', label: 'Title', type: 'text', required: true },
+      { key: 'summary', label: 'Summary', type: 'text', required: true },
+      { key: 'description', label: 'Description', type: 'textarea', required: true },
+      { key: 'technologies', label: 'Technologies', type: 'text', required: true, valueType: 'string[]' },
+      { key: 'year', label: 'Year', type: 'text' },
+      { key: 'imageUrl', label: 'Image URL', type: 'url' },
+      { key: 'imageAlt', label: 'Image alt text', type: 'text' },
+      { key: 'liveUrl', label: 'Live URL', type: 'url' },
+      { key: 'repoUrl', label: 'Repository URL', type: 'url' },
+    ],
+  },
+]
+
+const skillsFields: readonly AdminDocumentField[] = [
+  { key: 'heading', label: 'Skills heading', type: 'text', required: true },
+  { key: 'intro', label: 'Skills intro', type: 'textarea' },
+  {
+    key: 'groups',
+    label: 'Skill groups',
+    type: 'repeatable',
+    minItems: 1,
+    maxItems: 12,
+    itemFields: [
+      { key: 'title', label: 'Group title', type: 'text', required: true },
+      { key: 'description', label: 'Group description', type: 'textarea', required: true },
+      { key: 'skills', label: 'Skills', type: 'text', required: true, valueType: 'string[]' },
+    ],
+  },
+]
+
+const contactFields: readonly AdminDocumentField[] = [
+  { key: 'heading', label: 'Contact heading', type: 'text', required: true },
+  { key: 'intro', label: 'Contact intro', type: 'textarea', required: true },
+  { key: 'email', label: 'Contact email', type: 'text' },
+  { key: 'submitLabel', label: 'Submit button label', type: 'text', required: true },
+  {
+    key: 'socialLinks',
+    label: 'Social links',
+    type: 'repeatable',
+    maxItems: 8,
+    itemFields: [
+      { key: 'label', label: 'Label', type: 'text', required: true },
+      { key: 'url', label: 'URL', type: 'url', required: true },
+    ],
+  },
+]
+
+export const homePage: StaticPageDefinition = {
+  key: 'home',
+  label: 'Home',
+  schemaVersion: 1,
+  publicPaths: ['/'],
+  defaults: {
+    sections: defaultHomeSections,
+  },
+  tabs: [
+    {
+      key: 'about',
+      label: 'About',
+      sections: [
+        {
+          key: 'about',
+          label: 'About',
+          fields: aboutFields,
+          schema: aboutSectionSchema,
+          defaults: defaultHomeSections.about,
+        },
+      ],
+    },
+    {
+      key: 'projects',
+      label: 'Projects',
+      sections: [
+        {
+          key: 'projects',
+          label: 'Projects',
+          fields: projectsFields,
+          schema: projectsSectionSchema,
+          defaults: defaultHomeSections.projects,
+        },
+      ],
+    },
+    {
+      key: 'skills',
+      label: 'Skills',
+      sections: [
+        {
+          key: 'skills',
+          label: 'Skills',
+          fields: skillsFields,
+          schema: skillsSectionSchema,
+          defaults: defaultHomeSections.skills,
+        },
+      ],
+    },
+    {
+      key: 'contact',
+      label: 'Contact',
+      sections: [
+        {
+          key: 'contact',
+          label: 'Contact',
+          fields: contactFields,
+          schema: contactSectionSchema,
+          defaults: defaultHomeSections.contact,
+        },
+      ],
+    },
+  ],
+}
+
+export function extractHomeSections(documentContent: unknown): HomeSections {
+  const sections =
+    documentContent && typeof documentContent === 'object' && 'sections' in documentContent
+      ? (documentContent as { sections?: Record<string, unknown> }).sections ?? {}
+      : {}
+
+  const about = aboutSectionSchema.safeParse(sections.about)
+  const projects = projectsSectionSchema.safeParse(sections.projects)
+  const skills = skillsSectionSchema.safeParse(sections.skills)
+  const contact = contactSectionSchema.safeParse(sections.contact)
+
+  return {
+    about: about.success ? about.data : defaultHomeSections.about,
+    projects: projects.success ? projects.data : defaultHomeSections.projects,
+    skills: skills.success ? skills.data : defaultHomeSections.skills,
+    contact: contact.success ? contact.data : defaultHomeSections.contact,
+  }
+}
+
+export function normalizeHomeSection<K extends HomeSectionKey>(
+  key: K,
+  value: HomeSections[K],
+): HomeSections[K] {
+  switch (key) {
+    case 'about': {
+      const about = value as AboutSection
+      return {
+        headline: about.headline.trim(),
+        role: about.role.trim(),
+        intro: about.intro.trim(),
+        heading: about.heading.trim(),
+        bio: about.bio.trim(),
+        ctaLabel: about.ctaLabel.trim(),
+        ctaUrl: about.ctaUrl.trim(),
+      } as HomeSections[K]
+    }
+    case 'projects': {
+      const projects = value as ProjectsSection
+      return {
+        heading: projects.heading.trim(),
+        intro: projects.intro.trim(),
+        items: projects.items.map((item) => ({
+          title: item.title.trim(),
+          summary: item.summary.trim(),
+          description: item.description.trim(),
+          technologies: item.technologies.map((tech) => tech.trim()).filter(Boolean),
+          year: item.year.trim(),
+          imageUrl: item.imageUrl.trim(),
+          imageAlt: item.imageAlt.trim(),
+          liveUrl: item.liveUrl.trim(),
+          repoUrl: item.repoUrl.trim(),
+        })),
+      } as HomeSections[K]
+    }
+    case 'skills': {
+      const skills = value as SkillsSection
+      return {
+        heading: skills.heading.trim(),
+        intro: skills.intro.trim(),
+        groups: skills.groups.map((group) => ({
+          title: group.title.trim(),
+          description: group.description.trim(),
+          skills: group.skills.map((skill) => skill.trim()).filter(Boolean),
+        })),
+      } as HomeSections[K]
+    }
+    case 'contact': {
+      const contact = value as ContactSection
+      return {
+        heading: contact.heading.trim(),
+        intro: contact.intro.trim(),
+        email: contact.email.trim(),
+        submitLabel: contact.submitLabel.trim(),
+        socialLinks: contact.socialLinks.map((link) => ({
+          label: link.label.trim(),
+          url: link.url.trim(),
+        })),
+      } as HomeSections[K]
+    }
+  }
+}
+
+function canonicalHomeSections(sections: HomeSections): HomeSections {
+  return {
+    about: normalizeHomeSection('about', sections.about),
+    projects: normalizeHomeSection('projects', sections.projects),
+    skills: normalizeHomeSection('skills', sections.skills),
+    contact: normalizeHomeSection('contact', sections.contact),
+  }
+}
+
+export function areHomeSectionValuesEqual<K extends HomeSectionKey>(
+  key: K,
+  a: HomeSections[K],
+  b: HomeSections[K],
+): boolean {
+  return JSON.stringify(normalizeHomeSection(key, a)) === JSON.stringify(normalizeHomeSection(key, b))
+}
+
+export function areHomeSectionsEqual(a: HomeSections, b: HomeSections): boolean {
+  return JSON.stringify(canonicalHomeSections(a)) === JSON.stringify(canonicalHomeSections(b))
+}

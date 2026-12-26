@@ -1,9 +1,8 @@
 import { createFileRoute, Link, Outlet, useMatch } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { getCookie } from '@tanstack/react-start/server'
-import { ChevronRightIcon, ChevronsUpDownIcon, InboxIcon, LayoutDashboardIcon, LogOutIcon, MoonIcon, PanelTopIcon, SunIcon, UserRoundIcon, XIcon } from 'lucide-react'
+import { ChevronRightIcon, ChevronsUpDownIcon, FileTextIcon, InboxIcon, LayoutDashboardIcon, LogOutIcon, MoonIcon, PanelTopIcon, SunIcon, UserRoundIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -17,6 +16,7 @@ import {
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar,
 } from '@/components/ui/sidebar'
 import { Spinner } from '@/components/ui/spinner'
+import { toast, Toaster } from '@/components/ui/toast'
 import { requireDashboardOwner } from '../server/auth.server'
 import dashboardStyles from '../styles.css?url'
 
@@ -40,7 +40,9 @@ export const Route = createFileRoute('/admin')({
 })
 
 function DashboardShell() {
+  const home = useMatch({ from: '/admin/home', shouldThrow: false })
   const submissions = useMatch({ from: '/admin/submissions', shouldThrow: false })
+  const pageTitle = home ? 'Home page' : submissions ? 'Submissions' : 'Overview'
   const { dashboardTheme } = Route.useRouteContext()
   const [theme, setTheme] = useState(dashboardTheme)
 
@@ -61,7 +63,7 @@ function DashboardShell() {
             <h1 className="sr-only">Dashboard</h1>
             <span className="hidden text-sm text-muted-foreground sm:inline">Dashboard</span>
             <ChevronRightIcon aria-hidden="true" className="hidden size-3 text-muted-foreground sm:inline" />
-            <span className="text-sm font-medium">{submissions ? 'Submissions' : 'Overview'}</span>
+            <span className="text-sm font-medium">{pageTitle}</span>
           </div>
           <Button variant="ghost" size="icon-sm" type="button" aria-label="Dark mode" aria-pressed={theme === 'dark'} onClick={toggleTheme}>
             {theme === 'dark' ? <SunIcon aria-hidden="true" /> : <MoonIcon aria-hidden="true" />}
@@ -71,12 +73,14 @@ function DashboardShell() {
           <Outlet />
         </div>
       </SidebarInset>
+      <Toaster />
     </SidebarProvider>
   )
 }
 
 const dashboardLinks = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboardIcon },
+  { to: '/admin/home', label: 'Home page', icon: FileTextIcon },
   { to: '/admin/submissions', label: 'Submissions', icon: InboxIcon },
 ] as const
 
@@ -139,11 +143,9 @@ function OwnerAccount() {
   const { ownerEmail } = Route.useRouteContext()
   const { isMobile } = useSidebar()
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
 
   async function signOut() {
     setPending(true)
-    setError('')
     try {
       const response = await fetch('/api/auth/sign-out', {
         method: 'POST',
@@ -153,7 +155,11 @@ function OwnerAccount() {
       if (!response.ok) throw new Error('Sign-out failed')
       window.location.replace('/admin/login')
     } catch {
-      setError('Could not sign out. Try again.')
+      toast.add({
+        id: 'sign-out-error',
+        title: 'Could not sign out. Try again.',
+        type: 'error',
+      })
       setPending(false)
     }
   }
@@ -180,7 +186,6 @@ function OwnerAccount() {
             <Separator />
             <AlertDialog onOpenChange={(_open, details) => {
               if (pending) details.cancel()
-              else setError('')
             }}>
               <AlertDialogTrigger render={<Button className="w-full justify-start" variant="ghost" type="button" />}>
                 <LogOutIcon data-icon="inline-start" />
@@ -191,11 +196,6 @@ function OwnerAccount() {
                   <AlertDialogTitle>Sign out of the dashboard?</AlertDialogTitle>
                   <AlertDialogDescription>You’ll need to sign in again to access the dashboard.</AlertDialogDescription>
                 </AlertDialogHeader>
-                {error && (
-                  <Alert variant="destructive">
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>
-                )}
                 <AlertDialogFooter>
                   <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
                   <AlertDialogAction variant="destructive" type="button" disabled={pending} onClick={signOut}>

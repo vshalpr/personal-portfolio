@@ -26,6 +26,7 @@
     "@vshalpr/database": "0.0.1",
     "@vshalpr/forms": "0.0.1",
     "@vshalpr/permissions": "0.0.1",
+    "@vshalpr/static-pages": "0.0.1",
     "better-auth": "1.7.2",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -33,7 +34,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "shadcn": "^4.24.1",
-    "tw-animate-css": "^1.5.0"
+    "tw-animate-css": "^1.5.0",
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.0",
@@ -46,7 +48,6 @@
     "@vshalpr/core": "0.0.1",
     "@vshalpr/media": "0.0.1",
     "@vshalpr/seo": "0.0.1",
-    "@vshalpr/static-pages": "0.0.1",
     "drizzle-orm": "0.45.2",
     "pg": "8.23.0",
     "tailwindcss": "^4.3.5",

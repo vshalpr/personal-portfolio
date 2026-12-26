@@ -3,7 +3,6 @@ import { createServerFn, useServerFn } from '@tanstack/react-start'
 import { createColumnHelper, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
 import { InboxIcon, RefreshCwIcon, XIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from '@/components/ui/empty'
@@ -11,6 +10,7 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { toast } from '@/components/ui/toast'
 import { requireDashboardOwner } from '../server/auth.server'
 import { readInbox } from '../server/inbox.server'
 import { pageSizes, parseInboxSearch, submissionStatuses, type InboxSearch, type Submission } from '../submissions'
@@ -132,12 +132,26 @@ function DashboardSubmissions() {
           : undefined,
       ])
       if (!signal.aborted) {
+        toast.close('submissions-refresh-error')
         setRefreshState({ viewId, page, firstPage, revision: previous.revision + 1, status: 'success' })
       }
     } catch {
       if (!signal.aborted) {
         controller.abort()
         setRefreshState({ ...previous, status: 'error' })
+        toast.add({
+          id: 'submissions-refresh-error',
+          title: 'Could not refresh submissions.',
+          description: 'Showing the previous results.',
+          type: 'error',
+          actionProps: {
+            children: 'Retry',
+            onClick: () => {
+              toast.close('submissions-refresh-error')
+              void refresh()
+            },
+          },
+        })
       }
     } finally {
       if (pendingRefresh.current === controller) pendingRefresh.current = null
@@ -186,14 +200,6 @@ function DashboardSubmissions() {
           Refresh
         </Button>
       </header>
-      {currentRefresh?.status === 'error' && (
-        <Alert variant="destructive" className="min-h-10 items-center">
-          <AlertDescription>Could not refresh submissions. Showing the previous results.</AlertDescription>
-          <AlertAction>
-            <Button size="xs" variant="outline" type="button" disabled={changingView} onClick={refresh}>Retry</Button>
-          </AlertAction>
-        </Alert>
-      )}
       <div className="grid items-end gap-3 sm:grid-cols-2 xl:flex">
         <Field className="gap-1.5 sm:col-span-2 xl:min-w-48 xl:flex-1">
           <FieldLabel htmlFor="submission-search">Search submissions</FieldLabel>
@@ -329,10 +335,18 @@ function MobileSubmissions({ filters, initialPage }: { filters: InboxSearch; ini
         const ids = new Set(previous.map((submission) => submission.id))
         return [...previous, ...data.submissions.filter((submission) => !ids.has(submission.id))]
       })
+      toast.close('submissions-load-more-error')
       setNextPage(data.page + 1)
       setPageCount(data.pageCount)
     } catch {
-      if (!controller.signal.aborted) setError(true)
+      if (!controller.signal.aborted) {
+        setError(true)
+        toast.add({
+          id: 'submissions-load-more-error',
+          title: 'Could not load submissions. Try again.',
+          type: 'error',
+        })
+      }
     } finally {
       if (pending.current === controller) pending.current = null
       if (!controller.signal.aborted) setLoading(false)
@@ -352,7 +366,6 @@ function MobileSubmissions({ filters, initialPage }: { filters: InboxSearch; ini
     <div className="flex flex-col gap-4 lg:hidden" aria-busy={loading}>
       {submissions.length > 0 && <SubmissionCards submissions={submissions} />}
       {nextPage > pageCount && submissions.length === 0 && <EmptyInbox filtered={Boolean(filters.search || filters.status)} />}
-      {error && <Alert variant="destructive"><AlertDescription>Could not load submissions. Try again.</AlertDescription></Alert>}
       {nextPage <= pageCount && (
         <Button ref={sentinel} type="button" variant="outline" disabled={loading} onClick={loadMore}>
           {loading ? 'Loading submissions…' : error ? 'Try again' : 'Load more submissions'}
