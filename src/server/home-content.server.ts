@@ -12,6 +12,7 @@ import {
   defaultHomeSections,
   extractHomeSections,
   homePage,
+  homePageForDraftMutation,
   type HomeSectionKey,
   type HomeSections,
 } from '../home-page.ts'
@@ -68,6 +69,10 @@ function getStaticPagesRepository() {
 function getStaticPagesService() {
   staticPagesService ??= createHomeStaticPagesService(getStaticPagesRepository())
   return staticPagesService
+}
+
+function getDraftMutationService(sectionKey?: HomeSectionKey) {
+  return new StaticPagesServiceImpl(getStaticPagesRepository(), [homePageForDraftMutation(sectionKey)])
 }
 
 function toHomeEditorState(draft: StaticPageDraft): HomeEditorState {
@@ -133,7 +138,7 @@ export async function saveHomeSection(
     expectedRevision: number
     userId: string
   },
-  service: StaticPagesServiceImpl = getStaticPagesService(),
+  service: StaticPagesServiceImpl = getDraftMutationService(input.sectionKey),
 ): Promise<HomeMutationResult> {
   try {
     const saved = await service.saveSection({
@@ -171,7 +176,7 @@ export async function discardHomeChanges(
     expectedRevision: number
     userId: string
   },
-  service: StaticPagesServiceImpl = getStaticPagesService(),
+  service: StaticPagesServiceImpl = getDraftMutationService(),
 ): Promise<HomeMutationResult> {
   try {
     const saved = await service.discard({

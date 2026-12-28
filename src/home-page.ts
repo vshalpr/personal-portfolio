@@ -65,14 +65,6 @@ function isHttpUrl(value: string) {
   }
 }
 
-function isSafeRootRelativePath(value: string) {
-  return (
-    value.startsWith('/') &&
-    !value.startsWith('//') &&
-    !/[\s\u0000-\u001f\u007f]/.test(value)
-  )
-}
-
 function httpUrlSchema(label: string) {
   return z
     .string()
@@ -90,18 +82,23 @@ function optionalHttpUrlSchema(label: string) {
     .refine((value) => value === '' || isHttpUrl(value), `${label} must be a valid http:// or https:// URL.`)
 }
 
-function optionalPublicUrlOrPathSchema(label: string) {
+function optionalPublicUrlOrPathSchema(label: string, allowLegacyPaths: boolean) {
   return z
     .string()
     .trim()
     .max(500, `${label} must be 500 characters or fewer.`)
     .refine(
-      (value) => value === '' || isHttpUrl(value) || isSafeRootRelativePath(value),
+      (value) => value === '' || isHttpUrl(value) || (
+        value.startsWith('/') &&
+        !value.startsWith('//') &&
+        !/[\s\u0000-\u001f\u007f]/.test(value) &&
+        (allowLegacyPaths || !value.includes('\\'))
+      ),
       `${label} must be a valid http:// or https:// URL or a root-relative path starting with /.`,
     )
 }
 
-export const aboutSectionSchema = z
+const createAboutSectionSchema = (allowLegacyPaths = false) => z
   .object({
     headline: requiredText('Headline', 120),
     role: requiredText('Role', 160),
@@ -109,7 +106,7 @@ export const aboutSectionSchema = z
     heading: requiredText('About heading', 120),
     bio: requiredText('Biography', 2000),
     ctaLabel: optionalText('CTA label', 60),
-    ctaUrl: optionalPublicUrlOrPathSchema('CTA URL'),
+    ctaUrl: optionalPublicUrlOrPathSchema('CTA URL', allowLegacyPaths),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -130,7 +127,7 @@ export const aboutSectionSchema = z
     }
   })
 
-export const projectItemSchema = z
+const createProjectItemSchema = (allowLegacyPaths = false) => z
   .object({
     title: requiredText('Project title', 120),
     summary: requiredText('Project summary', 200),
@@ -140,7 +137,7 @@ export const projectItemSchema = z
       .min(1, 'Add at least one technology.')
       .max(15, 'Add at most 15 technologies.'),
     year: optionalText('Year', 20),
-    imageUrl: optionalPublicUrlOrPathSchema('Image URL'),
+    imageUrl: optionalPublicUrlOrPathSchema('Image URL', allowLegacyPaths),
     imageAlt: optionalText('Image alt text', 160),
     liveUrl: optionalHttpUrlSchema('Live URL'),
     repoUrl: optionalHttpUrlSchema('Repository URL'),
@@ -156,16 +153,25 @@ export const projectItemSchema = z
     }
   })
 
-export const projectsSectionSchema = z
+const createProjectsSectionSchema = (itemSchema: ReturnType<typeof createProjectItemSchema>) => z
   .object({
     heading: requiredText('Projects heading', 120),
     intro: optionalText('Projects intro', 400),
     items: z
-      .array(projectItemSchema)
+      .array(itemSchema)
       .min(1, 'Include at least one project.')
       .max(12, 'Include at most 12 projects.'),
   })
   .strict()
+
+export const aboutSectionSchema = createAboutSectionSchema()
+export const projectItemSchema = createProjectItemSchema()
+export const projectsSectionSchema = createProjectsSectionSchema(projectItemSchema)
+
+const storedUrlSectionSchemas = {
+  about: createAboutSectionSchema(true),
+  projects: createProjectsSectionSchema(createProjectItemSchema(true)),
+}
 
 export const skillGroupSchema = z
   .object({
@@ -468,14 +474,30 @@ export const homePage: StaticPageDefinition = {
   ],
 }
 
+// ReLicore validates the whole draft on section saves. Only the section being
+// written must use strict URL validation so legacy sections can be repaired one at a time.
+export function homePageForDraftMutation(sectionKey?: HomeSectionKey): StaticPageDefinition {
+  return {
+    ...homePage,
+    tabs: homePage.tabs.map((tab) => ({
+      ...tab,
+      sections: tab.sections.map((section) => {
+        const key = section.key
+        if (key === sectionKey || (key !== 'about' && key !== 'projects')) return section
+        return { ...section, schema: storedUrlSectionSchemas[key] }
+      }),
+    })),
+  }
+}
+
 export function extractHomeSections(documentContent: unknown): HomeSections {
   const sections =
     documentContent && typeof documentContent === 'object' && 'sections' in documentContent
       ? (documentContent as { sections?: Record<string, unknown> }).sections ?? {}
       : {}
 
-  const about = aboutSectionSchema.safeParse(sections.about)
-  const projects = projectsSectionSchema.safeParse(sections.projects)
+  const about = storedUrlSectionSchemas.about.safeParse(sections.about)
+  const projects = storedUrlSectionSchemas.projects.safeParse(sections.projects)
   const skills = skillsSectionSchema.safeParse(sections.skills)
   const contact = contactSectionSchema.safeParse(sections.contact)
 

@@ -27,7 +27,8 @@ Open the URL printed by Vite. To verify the scaffold, run `pnpm build` and `pnpm
 - **Phase 8, contact email notifications.** Valid submissions can notify the owner through Resend. The production build passed a local PostgreSQL smoke check with simulated Turnstile and Resend responses, including delivery failure and retry. Live inbox delivery and manual review are pending.
 - **Phase 9, Home content publishing.** ReLicore Static Pages manages Home drafts and publishing across About, Projects, Skills, and Contact at `/admin/home`, and serves published sections from `/api/static-pages/public/home`. Automated validation, draft/publish isolation, type check, production build, local PostgreSQL, and built HTTP route checks passed. Manual review is pending.
 - **Phase 10, page metadata.** The owner can edit Home’s meta title and description in the **Metadata** tab under **Home page** and see the saved values resolved by ReLicore SEO. Dashboard manual checks passed. Verify rendered tags when the public Home is ready.
-- **Next phase, sitemap.** Confirm the canonical domain before implementing the sitemap.
+- **Phase 11, sitemap.** `/sitemap.xml` uses the server-side `CANONICAL_ORIGIN` and includes Home after publication. Manual review is pending.
+- **Next phase, robots rules.** Confirm the crawler rules before implementing `robots.txt`.
 
 - **Phase 1, starter.** Implemented on `codex/tanstack-portfolio`. Clean offline install, production build, type check, HTTP smoke check, and Intent skill lookup passed. Manual review passed.
 - **Phase 2, private package access.** Registry access, exact-version installs, and Node imports verified for 11 packages at `0.0.1`. Manual review passed. The dashboard will use custom TanStack screens and the published ReLicore APIs.
@@ -130,3 +131,9 @@ Run `pnpm contact:retry-email` with `DATABASE_URL`, `RESEND_API_KEY`, and `CONTA
 1. Run `pnpm db:migrate` against your local database to seed the SEO defaults. Open `/admin/home?section=metadata` while signed out and confirm it redirects to sign-in.
 2. Sign in and open **Home page → Metadata**. Save a title and description for Home. Confirm **Resolved metadata** shows both saved values, then reload and confirm they persist and the Metadata tab stays selected.
 3. Clear both fields and save. Confirm the preview shows the site defaults or indicates that a default is unset. Restore any values you want to keep.
+
+### Phase 11 manual review
+
+1. Set `CANONICAL_ORIGIN=https://portfolio.example.com` in `.env.local` for a local check and use your public HTTPS origin in the deployed environment. Restart the app. A missing or invalid origin returns HTTP 503 for the sitemap.
+2. On a disposable database, run `pnpm db:migrate`. Open `/sitemap.xml` while signed out and confirm it returns XML with no URLs before Home is first published, even after an owner saves a draft.
+3. Publish Home in the dashboard. Reload `/sitemap.xml` and confirm its only `<loc>` is the configured origin with a trailing slash.
