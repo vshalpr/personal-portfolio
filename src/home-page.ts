@@ -24,9 +24,10 @@ export const homeSectionMeta: Record<HomeSectionKey, { label: string; descriptio
   },
 }
 
-export function parseHomeEditorSearch(input: unknown): { section?: HomeSectionKey } {
+export function parseHomeEditorSearch(input: unknown): { section?: HomeSectionKey | 'metadata' } {
   const value = input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
   const section = value.section
+  if (section === 'metadata') return { section }
   if (typeof section === 'string' && (homeSectionKeys as readonly string[]).includes(section)) {
     return { section: section as HomeSectionKey }
   }

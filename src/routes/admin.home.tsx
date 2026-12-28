@@ -6,10 +6,11 @@ import {
   ArrowUpRightIcon,
   PlusIcon,
   RotateCcwIcon,
-  SaveIcon,
   Trash2Icon,
 } from 'lucide-react'
-import { useState, type SubmitEvent } from 'react'
+import { useState } from 'react'
+import { HomeEditorCard } from '@/components/home-editor-card'
+import { HomeMetadataEditor } from '@/components/home-metadata-editor'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,7 +24,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Field,
   FieldDescription,
@@ -54,6 +55,7 @@ import {
   type SkillsSection,
 } from '../home-page'
 import { requireDashboardOwner } from '../server/auth.server'
+import { readHomeMetadata } from '../server/home-metadata.server'
 import {
   discardHomeChanges,
   publishHomeChanges,
@@ -106,7 +108,8 @@ function validateRevisionInput(input: unknown) {
 
 const loadHomeEditor = createServerFn({ method: 'GET' }).handler(async () => {
   await requireDashboardOwner()
-  return readHomeEditorState()
+  const [home, metadata] = await Promise.all([readHomeEditorState(), readHomeMetadata()])
+  return { home, metadata }
 })
 
 const saveHomeSectionFn = createServerFn({ method: 'POST' })
@@ -143,7 +146,10 @@ const publishHomeDraftFn = createServerFn({ method: 'POST' })
 
 export const Route = createFileRoute('/admin/home')({
   validateSearch: parseHomeEditorSearch,
-  loader: () => loadHomeEditor(),
+  loader: {
+    handler: () => loadHomeEditor(),
+    staleReloadMode: 'blocking',
+  },
   headers: () => ({ 'Cache-Control': 'private, no-store' }),
   component: DashboardHomeEditor,
 })
@@ -270,7 +276,7 @@ function getFieldError(issues: ValidationIssue[], sectionKey: HomeSectionKey, pa
 }
 
 function DashboardHomeEditor() {
-  const initialState = Route.useLoaderData()
+  const { home: initialState, metadata } = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const router = useRouter()
@@ -289,7 +295,8 @@ function DashboardHomeEditor() {
   })
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false)
 
-  const activeSection: HomeSectionKey = search.section ?? 'about'
+  const activeSection = search.section ?? 'about'
+  const editingMetadata = activeSection === 'metadata'
 
   const dirtySections = homeSectionKeys.filter((key) => {
     switch (key) {
@@ -523,9 +530,10 @@ function DashboardHomeEditor() {
   }
 
   function handleTabChange(value: unknown) {
-    if (typeof value !== 'string' || !(homeSectionKeys as readonly string[]).includes(value)) return
+    const search = parseHomeEditorSearch({ section: value })
+    if (!search.section) return
     void navigate({
-      search: { section: value as HomeSectionKey },
+      search,
       replace: true,
     })
   }
@@ -544,14 +552,16 @@ function DashboardHomeEditor() {
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-2xl font-semibold tracking-tight">Home page</h2>
-            <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+            {!editingMetadata && <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>}
           </div>
-          <p className="text-sm text-muted-foreground">
-            {draftSavedLabel} · {publishedLabel}
-          </p>
+          {!editingMetadata && (
+            <p className="text-sm text-muted-foreground">
+              {draftSavedLabel} · {publishedLabel}
+            </p>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" hidden={editingMetadata}>
           <a
             href="/api/static-pages/public/home"
             target="_blank"
@@ -617,7 +627,7 @@ function DashboardHomeEditor() {
       </header>
 
       <Tabs value={activeSection} onValueChange={handleTabChange}>
-        <TabsList aria-label="Home page sections">
+        <TabsList aria-label="Home page editor">
           {homeSectionKeys.map((key) => (
             <TabsTrigger key={key} value={key}>
               <span>
@@ -631,10 +641,11 @@ function DashboardHomeEditor() {
               </span>
             </TabsTrigger>
           ))}
+          <TabsTrigger value="metadata">Metadata</TabsTrigger>
         </TabsList>
 
         <TabsContent value="about">
-          <SectionCard
+          <HomeEditorCard
             sectionKey="about"
             dirty={dirtySections.includes('about')}
             saving={pendingAction === 'about'}
@@ -647,11 +658,11 @@ function DashboardHomeEditor() {
               issues={validationIssues.about}
               onChange={(next) => updateSectionDraft('about', next)}
             />
-          </SectionCard>
+          </HomeEditorCard>
         </TabsContent>
 
         <TabsContent value="projects">
-          <SectionCard
+          <HomeEditorCard
             sectionKey="projects"
             dirty={dirtySections.includes('projects')}
             saving={pendingAction === 'projects'}
@@ -664,11 +675,11 @@ function DashboardHomeEditor() {
               issues={validationIssues.projects}
               onChange={(next) => updateSectionDraft('projects', next)}
             />
-          </SectionCard>
+          </HomeEditorCard>
         </TabsContent>
 
         <TabsContent value="skills">
-          <SectionCard
+          <HomeEditorCard
             sectionKey="skills"
             dirty={dirtySections.includes('skills')}
             saving={pendingAction === 'skills'}
@@ -681,11 +692,11 @@ function DashboardHomeEditor() {
               issues={validationIssues.skills}
               onChange={(next) => updateSectionDraft('skills', next)}
             />
-          </SectionCard>
+          </HomeEditorCard>
         </TabsContent>
 
         <TabsContent value="contact">
-          <SectionCard
+          <HomeEditorCard
             sectionKey="contact"
             dirty={dirtySections.includes('contact')}
             saving={pendingAction === 'contact'}
@@ -698,67 +709,13 @@ function DashboardHomeEditor() {
               issues={validationIssues.contact}
               onChange={(next) => updateSectionDraft('contact', next)}
             />
-          </SectionCard>
+          </HomeEditorCard>
+        </TabsContent>
+        <TabsContent value="metadata" keepMounted className={editingMetadata ? undefined : 'hidden'}>
+          <HomeMetadataEditor initial={metadata} />
         </TabsContent>
       </Tabs>
     </section>
-  )
-}
-
-function SectionCard({
-  sectionKey,
-  dirty,
-  saving,
-  disabled,
-  onReset,
-  onSubmit,
-  children,
-}: {
-  sectionKey: HomeSectionKey
-  dirty: boolean
-  saving: boolean
-  disabled: boolean
-  onReset: () => void
-  onSubmit: () => void
-  children: React.ReactNode
-}) {
-  const formId = `home-section-${sectionKey}`
-  const meta = homeSectionMeta[sectionKey]
-
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    onSubmit()
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          {meta.label}
-          {dirty && (
-            <>
-              <span aria-hidden="true">*</span>
-              <span className="sr-only"> (unsaved)</span>
-            </>
-          )}
-        </CardTitle>
-        <CardDescription>{meta.description}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form id={formId} onSubmit={handleSubmit} aria-busy={saving} noValidate>
-          {children}
-        </form>
-      </CardContent>
-      <CardFooter className="flex flex-wrap items-center justify-between gap-3">
-        <Button type="button" variant="outline" disabled={!dirty || disabled} onClick={onReset}>
-          Reset section
-        </Button>
-        <Button type="submit" form={formId} disabled={!dirty || disabled}>
-          {saving ? <Spinner data-icon="inline-start" /> : <SaveIcon data-icon="inline-start" />}
-          Save {meta.label}
-        </Button>
-      </CardFooter>
-    </Card>
   )
 }
 

@@ -5,6 +5,7 @@ import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { formDefinitionSchema, forms, FormsRepository } from '@vshalpr/forms'
+import { SeoRepository } from '@vshalpr/seo'
 import pg from 'pg'
 import { contactForm } from '../src/contact-form.ts'
 
@@ -69,6 +70,9 @@ try {
     ))
   }
   console.log('contact: checked form definition')
+  activeStream = 'SEO settings setup'
+  await new SeoRepository(db).seedSettings({ defaultTitle: 'Portfolio' })
+  console.log('seo: checked default settings')
 } catch (error) {
   console.error(`Migration failed during ${activeStream}${error.code ? ` (code ${error.code})` : ''}.`)
   process.exitCode = 1

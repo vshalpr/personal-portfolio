@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminHomeRouteImport } from './routes/admin.home'
+import { Route as AdminMetadataRouteImport } from './routes/admin.metadata'
 import { Route as AdminSubmissionsRouteImport } from './routes/admin.submissions'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as ApiContactRouteImport } from './routes/api.contact'
@@ -37,6 +38,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminHomeRoute = AdminHomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMetadataRoute = AdminMetadataRouteImport.update({
+  id: '/metadata',
+  path: '/metadata',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSubmissionsRoute = AdminSubmissionsRouteImport.update({
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/admin/home': typeof AdminHomeRoute
+  '/admin/metadata': typeof AdminMetadataRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/login': typeof AdminLoginRoute
   '/api/contact': typeof ApiContactRoute
@@ -80,6 +87,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin/home': typeof AdminHomeRoute
+  '/admin/metadata': typeof AdminMetadataRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/login': typeof AdminLoginRoute
   '/api/contact': typeof ApiContactRoute
@@ -92,6 +100,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/admin/home': typeof AdminHomeRoute
+  '/admin/metadata': typeof AdminMetadataRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin_/login': typeof AdminLoginRoute
   '/api/contact': typeof ApiContactRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/admin/home'
+    | '/admin/metadata'
     | '/admin/submissions'
     | '/admin/login'
     | '/api/contact'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin/home'
+    | '/admin/metadata'
     | '/admin/submissions'
     | '/admin/login'
     | '/api/contact'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/admin/home'
+    | '/admin/metadata'
     | '/admin/submissions'
     | '/admin_/login'
     | '/api/contact'
@@ -173,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminHomeRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/metadata': {
+      id: '/admin/metadata'
+      path: '/metadata'
+      fullPath: '/admin/metadata'
+      preLoaderRoute: typeof AdminMetadataRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/submissions': {
       id: '/admin/submissions'
       path: '/submissions'
@@ -213,12 +232,14 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminHomeRoute: typeof AdminHomeRoute
+  AdminMetadataRoute: typeof AdminMetadataRoute
   AdminSubmissionsRoute: typeof AdminSubmissionsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminHomeRoute: AdminHomeRoute,
+  AdminMetadataRoute: AdminMetadataRoute,
   AdminSubmissionsRoute: AdminSubmissionsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

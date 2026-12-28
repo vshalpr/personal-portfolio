@@ -26,7 +26,8 @@ Open the URL printed by Vite. To verify the scaffold, run `pnpm build` and `pnpm
 - **Phase 7, contact form submissions.** ReLicore stores required Name, Email, and Message fields. The owner inbox supports search, status filtering, sorting, and refresh. It uses a paginated TanStack Table on desktop and auto-loading cards on smaller screens. Local PostgreSQL, HTTP, and responsive inbox checks passed with a simulated Turnstile Siteverify response. Live widget verification and manual review are pending.
 - **Phase 8, contact email notifications.** Valid submissions can notify the owner through Resend. The production build passed a local PostgreSQL smoke check with simulated Turnstile and Resend responses, including delivery failure and retry. Live inbox delivery and manual review are pending.
 - **Phase 9, Home content publishing.** ReLicore Static Pages manages Home drafts and publishing across About, Projects, Skills, and Contact at `/admin/home`, and serves published sections from `/api/static-pages/public/home`. Automated validation, draft/publish isolation, type check, production build, local PostgreSQL, and built HTTP route checks passed. Manual review is pending.
-- **Next phase, page metadata.** Edit Home’s meta title and description in the dashboard with `@vshalpr/seo` and verify resolved metadata.
+- **Phase 10, page metadata.** The owner can edit Home’s meta title and description in the **Metadata** tab under **Home page** and see the saved values resolved by ReLicore SEO. Dashboard manual checks passed. Verify rendered tags when the public Home is ready.
+- **Next phase, sitemap.** Confirm the canonical domain before implementing the sitemap.
 
 - **Phase 1, starter.** Implemented on `codex/tanstack-portfolio`. Clean offline install, production build, type check, HTTP smoke check, and Intent skill lookup passed. Manual review passed.
 - **Phase 2, private package access.** Registry access, exact-version installs, and Node imports verified for 11 packages at `0.0.1`. Manual review passed. The dashboard will use custom TanStack screens and the published ReLicore APIs.
@@ -123,3 +124,9 @@ Run `pnpm contact:retry-email` with `DATABASE_URL`, `RESEND_API_KEY`, and `CONTA
 3. Click **Publish**. Confirm the status badge changes to **Published** and `GET /api/static-pages/public/home` (or the **Public JSON** link) returns HTTP 200 with all four published sections and the matching `revision`.
 4. Save a new draft edit to **About**. Confirm `/admin/home` shows **Unpublished changes**, while `GET /api/static-pages/public/home` continues returning the previously published revision without your draft edit.
 5. Click **Discard draft** and confirm in the dialog. Verify `/admin/home` reverts to the published content and shows **Published**.
+
+### Phase 10 manual review
+
+1. Run `pnpm db:migrate` against your local database to seed the SEO defaults. Open `/admin/home?section=metadata` while signed out and confirm it redirects to sign-in.
+2. Sign in and open **Home page → Metadata**. Save a title and description for Home. Confirm **Resolved metadata** shows both saved values, then reload and confirm they persist and the Metadata tab stays selected.
+3. Clear both fields and save. Confirm the preview shows the site defaults or indicates that a default is unset. Restore any values you want to keep.
