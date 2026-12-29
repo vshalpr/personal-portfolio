@@ -1,6 +1,7 @@
 import { renderSitemapDocuments, SeoConflictError, SeoRepository, SeoServiceImpl, type SeoContentSource, type SeoResourceMetadata } from '@vshalpr/seo'
 import { homePage } from '../home-page.ts'
 import { getDatabase } from './auth.server.ts'
+import { getCanonicalOrigin } from './canonical-origin.server.ts'
 import { readPublishedPage } from './home-content.server.ts'
 
 const sourceKey = 'static-pages'
@@ -26,13 +27,6 @@ const homeSource: SeoContentSource = {
   resolvePath: async (path) => path === homeItem.path ? readHomeItem() : null,
 }
 
-function getCanonicalOrigin() {
-  const value = process.env.CANONICAL_ORIGIN?.trim()
-  if (!value || !/^https:\/\/[^/?#@\\\s]+\/?$/i.test(value)) return null
-  const url = URL.parse(value)
-  return url?.origin ?? null
-}
-
 function getMetadataPreviewOrigin() {
   const canonicalOrigin = getCanonicalOrigin()
   if (canonicalOrigin) return canonicalOrigin
@@ -54,8 +48,9 @@ export async function renderPortfolioSitemap() {
 
   // Resolve only public portfolio routes. The SEO resolver excludes unpublished content.
   const home = await getSeoService(siteUrl).resolvePath(homeItem.path)
-  const entries = home?.robots.index && home.sitemap.included && new URL(home.canonicalUrl).origin === siteUrl
-    ? [{ url: home.canonicalUrl }]
+  const publishedUrl = new URL(homeItem.path, siteUrl).href
+  const entries = home?.robots.index && home.sitemap.included && URL.parse(home.canonicalUrl)?.href === publishedUrl
+    ? [{ url: publishedUrl }]
     : []
   return renderSitemapDocuments(entries, siteUrl).root
 }

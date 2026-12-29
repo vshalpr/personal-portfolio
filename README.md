@@ -27,8 +27,9 @@ Open the URL printed by Vite. To verify the scaffold, run `pnpm build` and `pnpm
 - **Phase 8, contact email notifications.** Valid submissions can notify the owner through Resend. The production build passed a local PostgreSQL smoke check with simulated Turnstile and Resend responses, including delivery failure and retry. Live inbox delivery and manual review are pending.
 - **Phase 9, Home content publishing.** ReLicore Static Pages manages Home drafts and publishing across About, Projects, Skills, and Contact at `/admin/home`, and serves published sections from `/api/static-pages/public/home`. Automated validation, draft/publish isolation, type check, production build, local PostgreSQL, and built HTTP route checks passed. Manual review is pending.
 - **Phase 10, page metadata.** The owner can edit Home’s meta title and description in the **Metadata** tab under **Home page** and see the saved values resolved by ReLicore SEO. Dashboard manual checks passed. Verify rendered tags when the public Home is ready.
-- **Phase 11, sitemap.** `/sitemap.xml` uses the server-side `CANONICAL_ORIGIN` and includes Home after publication. Manual review is pending.
-- **Next phase, robots rules.** Confirm the crawler rules before implementing `robots.txt`.
+- **Phase 11, sitemap.** `/sitemap.xml` uses the server-side `CANONICAL_ORIGIN` and includes Home after publication. Manual review passed.
+- **Phase 12, robots rules.** `/robots.txt` disallows crawling on preview origins. On the exact HTTPS `CANONICAL_ORIGIN` it allows public paths, disallows `/admin` and `/api`, and advertises the canonical sitemap. Manual review passed. Routing now matches case-sensitively to align with crawler rules. The sitemap excludes canonical overrides that differ from the registered published URL.
+- **Next phase, Home layout and About.** Agree on the visual direction before implementing the public layout.
 
 - **Phase 1, starter.** Implemented on `codex/tanstack-portfolio`. Clean offline install, production build, type check, HTTP smoke check, and Intent skill lookup passed. Manual review passed.
 - **Phase 2, private package access.** Registry access, exact-version installs, and Node imports verified for 11 packages at `0.0.1`. Manual review passed. The dashboard will use custom TanStack screens and the published ReLicore APIs.
