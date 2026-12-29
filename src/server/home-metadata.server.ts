@@ -64,8 +64,8 @@ function toEditorState({ override, effective }: SeoResourceMetadata) {
   }
 }
 
-export async function readHomeMetadata() {
-  return toEditorState(await getSeoService().getResourceMetadata(sourceKey, homeItem.key))
+export async function readHomeMetadata(siteUrl?: string) {
+  return toEditorState(await getSeoService(siteUrl).getResourceMetadata(sourceKey, homeItem.key))
 }
 
 export async function saveHomeMetadata(

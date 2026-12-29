@@ -1,0 +1,24 @@
+@import "tailwindcss" source(none);
+
+@source "./components/public-home.tsx";
+@source "./components/public-home-motion.tsx";
+
+@theme {
+  --font-public-body: Outfit, system-ui, sans-serif;
+  --font-public-heading: 'Elms Sans', system-ui, sans-serif;
+  --text-public-body: clamp(1rem, .972rem + .141vw, 1.125rem);
+  --text-public-hero: clamp(2.49rem, 1.616rem + 4.362vw, 6.36rem);
+  --text-public-section: clamp(2.07rem, 1.527rem + 2.731vw, 4.5rem);
+  --text-public-tile: clamp(1.2rem, 1.112rem + .44vw, 1.59rem);
+  --animate-public-marquee: public-marquee 28s linear infinite;
+
+  @keyframes public-marquee {
+    to { transform: translateX(-50%); }
+  }
+}
+
+@layer base {
+  body:has(.public-home) {
+    @apply bg-black;
+  }
+}

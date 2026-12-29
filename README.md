@@ -29,7 +29,8 @@ Open the URL printed by Vite. To verify the scaffold, run `pnpm build` and `pnpm
 - **Phase 10, page metadata.** The owner can edit Home’s meta title and description in the **Metadata** tab under **Home page** and see the saved values resolved by ReLicore SEO. Dashboard manual checks passed. Verify rendered tags when the public Home is ready.
 - **Phase 11, sitemap.** `/sitemap.xml` uses the server-side `CANONICAL_ORIGIN` and includes Home after publication. Manual review passed.
 - **Phase 12, robots rules.** `/robots.txt` disallows crawling on preview origins. On the exact HTTPS `CANONICAL_ORIGIN` it allows public paths, disallows `/admin` and `/api`, and advertises the canonical sitemap. Manual review passed. Routing now matches case-sensitively to align with crawler rules. The sitemap excludes canonical overrides that differ from the registered published URL.
-- **Next phase, Home layout and About.** Agree on the visual direction before implementing the public layout.
+- **Phase 13, Home layout and About.** The public Home follows the Nuxt portfolio's layout and uses its brand marquee, GSAP smooth scrolling, interactive Three.js logo, and gameplay clip. It renders the published About content and SEO title and description. The initial layout passed manual review. The motion update passed automated desktop, mobile, and reduced-motion checks and is ready for manual review.
+- **Next phase, Projects.** Build the public Projects section from published Home content.
 
 - **Phase 1, starter.** Implemented on `codex/tanstack-portfolio`. Clean offline install, production build, type check, HTTP smoke check, and Intent skill lookup passed. Manual review passed.
 - **Phase 2, private package access.** Registry access, exact-version installs, and Node imports verified for 11 packages at `0.0.1`. Manual review passed. The dashboard will use custom TanStack screens and the published ReLicore APIs.
@@ -138,3 +139,11 @@ Run `pnpm contact:retry-email` with `DATABASE_URL`, `RESEND_API_KEY`, and `CONTA
 1. Set `CANONICAL_ORIGIN=https://portfolio.example.com` in `.env.local` for a local check and use your public HTTPS origin in the deployed environment. Restart the app. A missing or invalid origin returns HTTP 503 for the sitemap.
 2. On a disposable database, run `pnpm db:migrate`. Open `/sitemap.xml` while signed out and confirm it returns XML with no URLs before Home is first published, even after an owner saves a draft.
 3. Publish Home in the dashboard. Reload `/sitemap.xml` and confirm its only `<loc>` is the configured origin with a trailing slash.
+
+### Phase 13 manual review
+
+1. Publish Home in the dashboard and open `/` at desktop and phone widths. Confirm the black hero, fixed header, technology strip, and About tiles are readable. The tiles should form two asymmetric rows on desktop and stack on mobile.
+2. Open the header menu and select **About**. Confirm the menu closes, the About heading is visible below the header, and the résumé link opens the published destination.
+3. Save an About edit without publishing and confirm the public page still shows the published text. Publish the edit, reload, and confirm it appears. Save the metadata and check the rendered title and description in the page source.
+4. Reload at the top. Check the hero reveal, scrolling technology icons, blurred menu, and smooth scroll with the header fixed. In the About grid, move the pointer over the 3D logo and confirm it tilts. Scroll to **Playful Games** and confirm the clip plays without audio.
+5. Enable reduced motion in the OS or browser and reload. Confirm scrolling is native, the icons and logo stay still, and the gameplay tile shows its static artwork.
