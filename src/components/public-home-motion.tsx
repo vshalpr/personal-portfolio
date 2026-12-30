@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 export function usePublicScrollMotion(enabled: boolean) {
   const wrapper = useRef<HTMLDivElement>(null)
-  const content = useRef<HTMLElement>(null)
+  const content = useRef<HTMLDivElement>(null)
   const smootherRef = useRef<{ scrollTo: (target: HTMLElement | number, smooth?: boolean, position?: string) => void } | null>(null)
   const programmaticFocusRef = useRef<HTMLElement | null>(null)
 

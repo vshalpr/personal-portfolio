@@ -2,10 +2,11 @@ import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
 import { PublicHome } from '../components/public-home'
-import { aboutSectionSchema, extractHomeSections, skillsSectionSchema } from '../home-page'
+import { aboutSectionSchema, contactSectionSchema, extractHomeSections, skillsSectionSchema } from '../home-page'
 import { getCanonicalOrigin } from '../server/canonical-origin.server'
 import { readPublishedPage } from '../server/home-content.server'
 import { readHomeMetadata } from '../server/home-metadata.server'
+import { getTurnstileConfig } from '../server/turnstile.server'
 import publicHomeStyles from '../public-home.css?url'
 
 const loadPublicHome = createServerFn({ method: 'GET' }).handler(async () => {
@@ -16,12 +17,18 @@ const loadPublicHome = createServerFn({ method: 'GET' }).handler(async () => {
   const { about } = extractHomeSections(publication.content)
   const validatedAbout = aboutSectionSchema.safeParse(about)
   const validatedSkills = skillsSectionSchema.safeParse(publication.content.sections.skills)
+  const validatedContact = contactSectionSchema.safeParse(publication.content.sections.contact)
   const origin = getCanonicalOrigin() ?? new URL(getRequest().url).origin
   const { effective } = await readHomeMetadata(origin)
+  const turnstileSiteKey = getTurnstileConfig()?.siteKey
+  const currentYear = new Date().getFullYear()
 
   return {
     about: validatedAbout.success ? validatedAbout.data : { ...about, ctaUrl: '', ctaLabel: '' },
     skills: validatedSkills.success ? validatedSkills.data : undefined,
+    contact: validatedContact.success ? validatedContact.data : undefined,
+    turnstileSiteKey,
+    currentYear,
     metadata: effective,
   }
 })
@@ -44,5 +51,13 @@ export const Route = createFileRoute('/')({
 
 function Home() {
   const data = Route.useLoaderData()
-  return <PublicHome about={data?.about} skills={data?.skills} />
+  return (
+    <PublicHome
+      about={data?.about}
+      skills={data?.skills}
+      contact={data?.contact}
+      turnstileSiteKey={data?.turnstileSiteKey}
+      currentYear={data?.currentYear}
+    />
+  )
 }

@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { ArrowUpRightIcon } from 'lucide-react'
 import { siAndroid, siExpress, siGithub, siKotlin, siNextdotjs, siNodedotjs, siPostgresql, siReact, siTypescript, siExpo } from 'simple-icons'
-import { resolveSkillIcon, type AboutSection, type SkillsSection } from '../home-page'
+import { resolveSkillIcon, type AboutSection, type ContactSection, type SkillsSection } from '../home-page'
 import { cn } from '../lib/utils'
+import { PublicContactSection } from './public-contact-section'
 import { PublicGameVideo, PublicLogoScene, usePublicScrollMotion } from './public-home-motion'
 import {
   Popover,
@@ -36,11 +37,23 @@ const capabilities = [
   { title: 'Playful Games.', description: 'Exploring how interactive fiction, physics, and 3D graphics can create unique player experiences.', image: 'stadia.svg', style: 'games', art: 'inset-x-0 top-[12%] mx-auto h-[42%] w-[34%] object-contain' },
 ]
 
-export function PublicHome({ about, skills }: { about?: AboutSection; skills?: SkillsSection }) {
-  const { wrapper, content, scrollToSection } = usePublicScrollMotion(Boolean(about || skills))
+export function PublicHome({
+  about,
+  skills,
+  contact,
+  turnstileSiteKey,
+  currentYear,
+}: {
+  about?: AboutSection
+  skills?: SkillsSection
+  contact?: ContactSection
+  turnstileSiteKey?: string
+  currentYear?: number
+}) {
+  const { wrapper, content, scrollToSection } = usePublicScrollMotion(Boolean(about || skills || contact))
   const [menuOpen, setMenuOpen] = useState(false)
   const navigatingRef = useRef(false)
-  const hasSectionLinks = Boolean(about || skills)
+  const hasSectionLinks = Boolean(about || skills || contact)
 
   function handleSectionNavigate(event: React.MouseEvent<HTMLAnchorElement>, sectionId: string, headingId: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
@@ -59,7 +72,7 @@ export function PublicHome({ about, skills }: { about?: AboutSection; skills?: S
       : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
 
   return (
-    <div className="public-home min-h-screen bg-black font-public-body text-public-body leading-[1.55] text-neutral-100 scheme-dark [&_:is(h1,h2,h3)]:font-public-heading [&_:is(h1,h2,h3)]:leading-[1.05] [&_:is(h1,h2,h3)]:font-medium [&_:is(h1,h2,h3)]:text-balance [&_p]:text-neutral-400">
+    <div className="public-home min-h-screen bg-black font-public-body text-public-body leading-[1.55] text-neutral-100 scheme-dark [&_:is(h1,h2,h3)]:font-public-heading [&_:is(h1,h2,h3)]:leading-[1.05] [&_:is(h1,h2,h3)]:font-medium [&_:is(h1,h2,h3)]:text-balance">
       <header className="public-header fixed inset-x-0 top-0 z-2 border-b border-neutral-800 before:absolute before:inset-0 before:-z-1 before:bg-black/33 before:backdrop-blur-xl">
         <div className={cn(container, 'flex h-16 items-center justify-between')}>
           <a className={focusRing} href="/" aria-label="Portfolio home">
@@ -118,6 +131,15 @@ export function PublicHome({ about, skills }: { about?: AboutSection; skills?: S
                           Skills
                         </a>
                       )}
+                      {contact && (
+                        <a
+                          href="#contact"
+                          className={cn(menuLink, focusRing)}
+                          onClick={(event) => handleSectionNavigate(event, 'contact', 'public-contact-heading')}
+                        >
+                          Contact
+                        </a>
+                      )}
                     </div>
                     <hr className="my-1 border-neutral-800" />
                   </>
@@ -135,11 +157,12 @@ export function PublicHome({ about, skills }: { about?: AboutSection; skills?: S
         </div>
       </header>
       <div ref={wrapper}>
-        <main ref={content}>
+        <div ref={content}>
+          <main>
           <section className="grid min-h-svh grid-rows-[1fr_auto] pt-16">
             <div className="public-hero-copy grid content-center justify-items-center gap-4 px-5 py-8 text-center">
               <h1 className="text-public-hero">{about?.headline ?? 'Portfolio'}</h1>
-              {about && <p className="max-w-[44rem] text-pretty">{about.role}<br />{about.intro}</p>}
+              {about && <p className="max-w-[44rem] text-pretty text-neutral-400">{about.role}<br />{about.intro}</p>}
               {about?.ctaUrl && (
                 <a
                   className={cn(
@@ -176,7 +199,7 @@ export function PublicHome({ about, skills }: { about?: AboutSection; skills?: S
             <section className={cn(container, 'scroll-mt-22 py-[clamp(8rem,14vw,12rem)]')} id="about" aria-labelledby="public-about-heading">
               <div className="mx-auto mb-[clamp(3rem,5vw,4rem)] grid max-w-[45rem] justify-items-center gap-4 text-center">
                 <h2 id="public-about-heading" tabIndex={-1} className={cn(focusRing, 'scroll-mt-28 text-public-section')}>{about.heading}</h2>
-                <p>{about.bio}</p>
+                <p className="text-neutral-400">{about.bio}</p>
               </div>
               <div className="public-bento grid grid-cols-1 gap-3 md:grid-cols-[2fr_1fr_2fr] md:gap-4">
                 {capabilities.map(({ title, description, image, style, art }) => (
@@ -190,7 +213,7 @@ export function PublicHome({ about, skills }: { about?: AboutSection; skills?: S
                     {style === 'games' && <PublicGameVideo />}
                     <div>
                       <h3 className="mb-1.5 text-public-tile">{title}</h3>
-                      <p>{description}</p>
+                      <p className="text-neutral-400">{description}</p>
                     </div>
                   </article>
                 ))}
@@ -209,7 +232,7 @@ export function PublicHome({ about, skills }: { about?: AboutSection; skills?: S
             >
               <div className="mx-auto grid max-w-[45rem] justify-items-center gap-4 text-center">
                 <h2 id="public-skills-heading" tabIndex={-1} className={cn(focusRing, 'scroll-mt-28 text-public-section text-center')}>{skills.heading}</h2>
-                {skills.intro && <p className="text-pretty">{skills.intro}</p>}
+                {skills.intro && <p className="text-pretty text-neutral-400">{skills.intro}</p>}
               </div>
               <div className={cn('grid w-full gap-3 md:gap-4', skillsGridColumns)}>
                 {skills.groups.map((group, groupIndex) => (
@@ -227,7 +250,7 @@ export function PublicHome({ about, skills }: { about?: AboutSection; skills?: S
                     />
                     <div className="flex flex-col gap-2">
                       <h3 className="text-public-tile">{group.title}</h3>
-                      <p>{group.description}</p>
+                      <p className="text-neutral-400">{group.description}</p>
                     </div>
                     {group.skills.length > 0 && (
                       <ul className="mt-auto flex flex-wrap gap-2 pt-2" aria-label={`${group.title} skills`}>
@@ -246,7 +269,27 @@ export function PublicHome({ about, skills }: { about?: AboutSection; skills?: S
               </div>
             </section>
           )}
-        </main>
+          {contact && (
+            <PublicContactSection
+              contact={contact}
+              turnstileSiteKey={turnstileSiteKey}
+              hasPrecedingSection={Boolean(about || skills)}
+            />
+          )}
+          </main>
+          <footer className="border-t border-neutral-800/80">
+            <div className={cn(container, 'flex flex-col items-center justify-between gap-4 py-8 text-sm text-neutral-400 sm:flex-row')}>
+              <p>
+                ©{' '}
+                {currentYear !== undefined
+                  ? currentYear
+                  : <span suppressHydrationWarning>{new Date().getFullYear()}</span>}
+                {about?.headline ? ` ${about.headline}` : ''}
+              </p>
+              <p>Built with care & curiosity.</p>
+            </div>
+          </footer>
+        </div>
       </div>
     </div>
   )

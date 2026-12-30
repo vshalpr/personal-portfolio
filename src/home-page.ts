@@ -20,7 +20,7 @@ export const homeSectionMeta: Record<HomeSectionKey, { label: string; descriptio
   },
   contact: {
     label: 'Contact',
-    description: 'Contact section copy, optional email link, and social profiles.',
+    description: 'Contact section copy, optional email/phone links, and social profiles.',
   },
 }
 
@@ -242,6 +242,17 @@ export const contactSectionSchema = z
         (value) => value === '' || z.email().safeParse(value).success,
         'Enter a valid email address.',
       ),
+    phone: optionalText('Phone', 40)
+      .refine((value) => {
+        if (value === '' || value.length > 40) return true
+        const base = value.replace(/\s*(?:ext\.?|x)\s*\d+$/i, '').trim()
+        if (!base) return false
+        const openParens = (base.match(/\(/g) ?? []).length
+        const closeParens = (base.match(/\)/g) ?? []).length
+        if (openParens !== closeParens) return false
+        return /^(?:\+?[\d(])[\d\s().-]*\d$|^\+?\d$/.test(base)
+      }, 'Enter a valid phone number.')
+      .optional(),
     submitLabel: requiredText('Submit button label', 60),
     socialLinks: z
       .array(socialLinkSchema)
@@ -317,7 +328,7 @@ export const defaultHomeSections: HomeSections = {
         imageUrl: '',
         imageAlt: '',
         liveUrl: 'https://psychocoders.vercel.app/',
-        repoUrl: 'https://github.com/vishalpawar26/PsychoCoders',
+        repoUrl: 'https://github.com/vshalpr/PsychoCoders',
       },
       {
         title: 'AnonNotes',
@@ -329,7 +340,7 @@ export const defaultHomeSections: HomeSections = {
         imageUrl: '',
         imageAlt: '',
         liveUrl: 'https://anonnotes.vercel.app/',
-        repoUrl: 'https://github.com/vishalpawar26/anonnotes',
+        repoUrl: 'https://github.com/vshalpr/anonnotes',
       },
     ],
   },
@@ -370,11 +381,11 @@ export const defaultHomeSections: HomeSections = {
   contact: {
     heading: 'Let’s Explore New Possibilities',
     intro: 'Have a question or project idea? Send a message through the form below and let’s connect.',
-    email: '',
+    email: 'vishalpawar1784@gmail.com',
     submitLabel: 'Send message',
     socialLinks: [
-      { label: 'GitHub', url: 'https://github.com/vishalpawar26' },
-      { label: 'LinkedIn', url: 'https://www.linkedin.com/in/vishal-r-pawar/' },
+      { label: 'GitHub', url: 'https://github.com/vshalpr' },
+      { label: 'LinkedIn', url: 'https://www.linkedin.com/in/vshalpr/' },
     ],
   },
 }
@@ -439,6 +450,7 @@ const contactFields: readonly AdminDocumentField[] = [
   { key: 'heading', label: 'Contact heading', type: 'text', required: true },
   { key: 'intro', label: 'Contact intro', type: 'textarea', required: true },
   { key: 'email', label: 'Contact email', type: 'text' },
+  { key: 'phone', label: 'Phone', type: 'text' },
   { key: 'submitLabel', label: 'Submit button label', type: 'text', required: true },
   {
     key: 'socialLinks',
@@ -601,10 +613,12 @@ export function normalizeHomeSection<K extends HomeSectionKey>(
     }
     case 'contact': {
       const contact = value as ContactSection
+      const phone = contact.phone?.trim() ?? ''
       return {
         heading: contact.heading.trim(),
         intro: contact.intro.trim(),
         email: contact.email.trim(),
+        ...(phone ? { phone } : {}),
         submitLabel: contact.submitLabel.trim(),
         socialLinks: contact.socialLinks.map((link) => ({
           label: link.label.trim(),

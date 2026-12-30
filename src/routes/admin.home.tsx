@@ -1331,21 +1331,40 @@ function ContactSectionFields({
             aria-invalid={Boolean(err('email')) || undefined}
             onChange={(event) => onChange({ ...value, email: event.currentTarget.value })}
           />
-          <FieldDescription>Optional. Leave blank to use only the contact form.</FieldDescription>
+          <FieldDescription>Optional. Displayed beside the contact form.</FieldDescription>
           <FieldError>{err('email')}</FieldError>
         </Field>
 
-        <Field data-invalid={Boolean(err('submitLabel')) || undefined}>
-          <FieldLabel htmlFor="contact-submit-label">Submit button label</FieldLabel>
+        <Field data-invalid={Boolean(err('phone')) || undefined}>
+          <FieldLabel htmlFor="contact-phone">Public phone number</FieldLabel>
           <Input
-            id="contact-submit-label"
-            value={value.submitLabel}
-            aria-invalid={Boolean(err('submitLabel')) || undefined}
-            onChange={(event) => onChange({ ...value, submitLabel: event.currentTarget.value })}
+            id="contact-phone"
+            type="tel"
+            maxLength={40}
+            value={value.phone ?? ''}
+            placeholder="+1 555 0100"
+            aria-invalid={Boolean(err('phone')) || undefined}
+            aria-describedby={err('phone') ? 'contact-phone-description contact-phone-error' : 'contact-phone-description'}
+            onChange={(event) => {
+              const nextPhone = event.currentTarget.value
+              onChange({ ...value, phone: nextPhone || undefined })
+            }}
           />
-          <FieldError>{err('submitLabel')}</FieldError>
+          <FieldDescription id="contact-phone-description">Optional. Displayed beside the contact form.</FieldDescription>
+          <FieldError id="contact-phone-error">{err('phone')}</FieldError>
         </Field>
       </div>
+
+      <Field data-invalid={Boolean(err('submitLabel')) || undefined}>
+        <FieldLabel htmlFor="contact-submit-label">Submit button label</FieldLabel>
+        <Input
+          id="contact-submit-label"
+          value={value.submitLabel}
+          aria-invalid={Boolean(err('submitLabel')) || undefined}
+          onChange={(event) => onChange({ ...value, submitLabel: event.currentTarget.value })}
+        />
+        <FieldError>{err('submitLabel')}</FieldError>
+      </Field>
 
       <Separator />
 

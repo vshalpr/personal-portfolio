@@ -3,6 +3,7 @@ import { createPermissions } from '@vshalpr/permissions'
 import { getAuth, getDatabase } from './auth.server.ts'
 import { contactEmailConfig } from './contact-email.server.ts'
 import { ContactFormsRepository, deliverContactNotification } from './contact-notifications.server.ts'
+import { getTurnstileConfig } from './turnstile.server.ts'
 
 class ContactFormsService extends FormsServiceImpl {
   override async deliverPendingNotifications() {
@@ -16,20 +17,17 @@ class ContactFormsService extends FormsServiceImpl {
 }
 
 let forms: ContactFormsService | undefined
+let formsTurnstileKey: string | undefined
 
 export function getFormsService() {
-  if (forms) return forms
+  const turnstile = getTurnstileConfig()
+  const nextTurnstileKey = turnstile
+    ? `${turnstile.siteKey}|${turnstile.secretKey}|${turnstile.expectedHostnames.join(',')}`
+    : ''
+  if (forms && formsTurnstileKey === nextTurnstileKey) return forms
 
   const db = getDatabase()
   const auth = getAuth()
-  const { BETTER_AUTH_URL, TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY } = process.env
-  const turnstile = BETTER_AUTH_URL && TURNSTILE_SITE_KEY && TURNSTILE_SECRET_KEY
-    ? {
-        siteKey: TURNSTILE_SITE_KEY,
-        secretKey: TURNSTILE_SECRET_KEY,
-        expectedHostnames: [new URL(BETTER_AUTH_URL).hostname],
-      }
-    : undefined
 
   forms = new ContactFormsService(new ContactFormsRepository(db), {
     db,
@@ -38,5 +36,6 @@ export function getFormsService() {
     turnstile,
     email: contactEmailConfig,
   })
+  formsTurnstileKey = nextTurnstileKey
   return forms
 }

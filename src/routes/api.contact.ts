@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { FormsConflictError, FormsProviderError, FormsValidationError, publicSubmissionSchema } from '@vshalpr/forms'
 import { contactForm } from '../contact-form'
 import { getFormsService } from '../server/contact.server'
+import { getTurnstileConfig } from '../server/turnstile.server'
 
 // Allow the configured message length even when JSON escapes each character.
 const maxBodyBytes = 40 * 1024
@@ -33,12 +34,19 @@ async function submitContact(request: Request) {
       : errorResponse(400, 'Invalid JSON.')
   }
 
+  if (input && typeof input === 'object' && !Array.isArray(input) && Object.hasOwn(input, '_website')) {
+    const rawHoneypot = (input as { _website?: unknown })._website
+    if (typeof rawHoneypot === 'string' && rawHoneypot.trim()) {
+      return new Response(null, { status: 204 })
+    }
+  }
+
   const payload = publicSubmissionSchema.safeParse(input)
   if (!payload.success) return errorResponse(400, 'Invalid submission.')
   const { values, turnstileToken, _website } = payload.data
   if (_website?.trim()) return new Response(null, { status: 204 })
   if (!turnstileToken.trim()) return errorResponse(400, 'Complete the verification challenge.')
-  if (!process.env.TURNSTILE_SITE_KEY || !process.env.TURNSTILE_SECRET_KEY) {
+  if (!getTurnstileConfig()) {
     return errorResponse(503, 'Contact submissions are temporarily unavailable.')
   }
 
