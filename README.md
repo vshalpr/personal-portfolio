@@ -30,7 +30,9 @@ Open the URL printed by Vite. To verify the scaffold, run `pnpm build` and `pnpm
 - **Phase 11, sitemap.** `/sitemap.xml` uses the server-side `CANONICAL_ORIGIN` and includes Home after publication. Manual review passed.
 - **Phase 12, robots rules.** `/robots.txt` disallows crawling on preview origins. On the exact HTTPS `CANONICAL_ORIGIN` it allows public paths, disallows `/admin` and `/api`, and advertises the canonical sitemap. Manual review passed. Routing now matches case-sensitively to align with crawler rules. The sitemap excludes canonical overrides that differ from the registered published URL.
 - **Phase 13, Home layout and About.** The public Home follows the Nuxt portfolio's layout and uses its brand marquee, GSAP smooth scrolling, interactive Three.js logo, and gameplay clip. It renders the published About content and SEO title and description. The initial layout passed manual review. The motion update passed automated desktop, mobile, and reduced-motion checks and is ready for manual review.
-- **Next phase, Projects.** Build the public Projects section from published Home content.
+- **Phase 14, Projects (deferred).** Deferred to the end of the public Home build until the Projects UI direction is decided.
+- **Phase 15, Skills section.** Renders published Skills groups on `/` using the Nuxt portfolio’s Expertise section and card styling (`mobile.svg`, `monitor.svg`, `cloud.svg`, `dns.svg`, `animation.svg`, `stadia.svg`, `palette.svg`), balanced responsive columns (2×2 for 2 or 4 groups, 3-column grid for 3/5/6+ groups), subtle skill chips, and an `#skills` header menu link. Added an optional **Icon** selector (`Auto (from title)` plus the seven icons) in **Home page → Skills** while preserving backward compatibility for existing saved groups. Automated schema, typecheck, production build, CSS bundle, and SSR HTML checks passed against local PostgreSQL. Manual browser review is pending.
+- **Next phase, Public contact form.** Build the public Contact section on Home (Phase 16), keeping Phase 14 Projects for the end as planned.
 
 - **Phase 1, starter.** Implemented on `codex/tanstack-portfolio`. Clean offline install, production build, type check, HTTP smoke check, and Intent skill lookup passed. Manual review passed.
 - **Phase 2, private package access.** Registry access, exact-version installs, and Node imports verified for 11 packages at `0.0.1`. Manual review passed. The dashboard will use custom TanStack screens and the published ReLicore APIs.
@@ -143,7 +145,15 @@ Run `pnpm contact:retry-email` with `DATABASE_URL`, `RESEND_API_KEY`, and `CONTA
 ### Phase 13 manual review
 
 1. Publish Home in the dashboard and open `/` at desktop and phone widths. Confirm the black hero, fixed header, technology strip, and About tiles are readable. The tiles should form two asymmetric rows on desktop and stack on mobile.
-2. Open the header menu and select **About**. Confirm the menu closes, the About heading is visible below the header, and the résumé link opens the published destination.
+2. Confirm the résumé button in the hero section opens the published destination in a new tab. Open the header menu and select **About**. Confirm the menu closes and the About heading is visible below the header.
 3. Save an About edit without publishing and confirm the public page still shows the published text. Publish the edit, reload, and confirm it appears. Save the metadata and check the rendered title and description in the page source.
 4. Reload at the top. Check the hero reveal, scrolling technology icons, blurred menu, and smooth scroll with the header fixed. In the About grid, move the pointer over the 3D logo and confirm it tilts. Scroll to **Playful Games** and confirm the clip plays without audio.
 5. Enable reduced motion in the OS or browser and reload. Confirm scrolling is native, the icons and logo stay still, and the gameplay tile shows its static artwork.
+
+### Phase 15 manual review
+
+1. Start the local database and app (`pnpm dev --port 5173 --strictPort`), then open `/` at desktop and phone widths. Confirm the **Areas of Expertise** section renders below About with the Nuxt Expertise card gradient, border, spacing, icons, and skill chips (2×2 on desktop for 4 groups, 2 columns on tablet, stacked on phone).
+2. Open the header menu and select **Skills**. Confirm the menu closes and the Skills heading lands cleanly below the fixed header.
+3. Confirm the reading order matches your published order (heading, intro, each group's title, description, and skill chips) and icons match each group cleanly.
+4. In `/admin/home?section=skills`, edit a group (or change its **Icon** from **Auto (from title)** to a specific icon) and save without publishing. Confirm `/` still shows the previously published Skills content. Publish the change, reload `/`, and confirm the update appears.
+5. With 6 skill groups published (like the Nuxt Expertise section), confirm desktop switches to a 3-column grid (2 rows of 3). Check reduced motion to verify the cards stay static.

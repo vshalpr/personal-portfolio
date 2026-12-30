@@ -35,6 +35,14 @@ import {
   FieldSet,
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -46,12 +54,15 @@ import {
   homeSectionMeta,
   homeSectionSchemas,
   parseHomeEditorSearch,
+  skillIconKeys,
+  skillIconLabels,
   splitCommaList,
   type AboutSection,
   type ContactSection,
   type HomeSectionKey,
   type HomeSections,
   type ProjectsSection,
+  type SkillIconKey,
   type SkillsSection,
 } from '../home-page'
 import { requireDashboardOwner } from '../server/auth.server'
@@ -224,6 +235,7 @@ function toSkillsDraft(skills: SkillsSection): SkillsDraft {
     groups: skills.groups.map((group) => ({
       title: group.title,
       description: group.description,
+      ...(group.icon ? { icon: group.icon } : {}),
       skillsText: group.skills.join(', '),
     })),
   }
@@ -236,6 +248,7 @@ function fromSkillsDraft(draft: SkillsDraft): SkillsSection {
     groups: draft.groups.map((group) => ({
       title: group.title,
       description: group.description,
+      ...(group.icon ? { icon: group.icon } : {}),
       skills: splitCommaList(group.skillsText),
     })),
   }
@@ -1065,6 +1078,11 @@ function ProjectsSectionFields({
   )
 }
 
+const skillIconOptions = [
+  { value: 'auto', label: 'Auto (from title)' },
+  ...skillIconKeys.map((value) => ({ value, label: skillIconLabels[value] })),
+]
+
 function SkillsSectionFields({
   value,
   issues,
@@ -1174,16 +1192,52 @@ function SkillsSectionFields({
                 </CardHeader>
                 <CardContent>
                   <FieldGroup>
-                    <Field data-invalid={Boolean(groupErr('title')) || undefined}>
-                      <FieldLabel htmlFor={`skill-group-${index}-title`}>Group title</FieldLabel>
-                      <Input
-                        id={`skill-group-${index}-title`}
-                        value={group.title}
-                        aria-invalid={Boolean(groupErr('title')) || undefined}
-                        onChange={(event) => updateGroup(index, { title: event.currentTarget.value })}
-                      />
-                      <FieldError>{groupErr('title')}</FieldError>
-                    </Field>
+                    <div className="grid gap-4 md:grid-cols-3">
+                      <Field className="md:col-span-2" data-invalid={Boolean(groupErr('title')) || undefined}>
+                        <FieldLabel htmlFor={`skill-group-${index}-title`}>Group title</FieldLabel>
+                        <Input
+                          id={`skill-group-${index}-title`}
+                          value={group.title}
+                          aria-invalid={Boolean(groupErr('title')) || undefined}
+                          onChange={(event) => updateGroup(index, { title: event.currentTarget.value })}
+                        />
+                        <FieldError>{groupErr('title')}</FieldError>
+                      </Field>
+
+                      <Field data-invalid={Boolean(groupErr('icon')) || undefined}>
+                        <FieldLabel htmlFor={`skill-group-${index}-icon`}>Icon</FieldLabel>
+                        <Select
+                          items={skillIconOptions}
+                          value={group.icon ?? 'auto'}
+                          onValueChange={(nextValue) =>
+                            updateGroup(index, {
+                              icon:
+                                nextValue && nextValue !== 'auto' && (skillIconKeys as readonly string[]).includes(nextValue)
+                                  ? (nextValue as SkillIconKey)
+                                  : undefined,
+                            })
+                          }
+                        >
+                          <SelectTrigger
+                            id={`skill-group-${index}-icon`}
+                            className="w-full"
+                            aria-invalid={Boolean(groupErr('icon')) || undefined}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent align="start" alignItemWithTrigger={false}>
+                            <SelectGroup>
+                              {skillIconOptions.map((option) => (
+                                <SelectItem key={option.value} value={option.value}>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                        <FieldError>{groupErr('icon')}</FieldError>
+                      </Field>
+                    </div>
 
                     <Field data-invalid={Boolean(groupErr('description')) || undefined}>
                       <FieldLabel htmlFor={`skill-group-${index}-description`}>Description</FieldLabel>

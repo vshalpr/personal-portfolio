@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export function usePublicScrollMotion(enabled: boolean) {
   const wrapper = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLElement>(null)
+  const smootherRef = useRef<{ scrollTo: (target: HTMLElement | number, smooth?: boolean, position?: string) => void } | null>(null)
+  const programmaticFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     const wrapperElement = wrapper.current
@@ -30,7 +32,14 @@ export function usePublicScrollMotion(enabled: boolean) {
           smoothTouch: 0.1,
           effects: true,
           normalizeScroll: true,
+          onFocusIn: (_self, event) => {
+            if (programmaticFocusRef.current && event.target === programmaticFocusRef.current) {
+              return false
+            }
+            return undefined
+          },
         })
+        smootherRef.current = smoother
 
         const hero = contentElement.querySelector('.public-hero-copy')
         if (hero && window.scrollY < 20) {
@@ -45,17 +54,52 @@ export function usePublicScrollMotion(enabled: boolean) {
             scrollTrigger: { trigger: tile, start: 'top 95%', once: true },
           })
         }
-        return () => smoother.kill()
+        return () => {
+          if (smootherRef.current === smoother) smootherRef.current = null
+          smoother.kill()
+        }
       })
     }).catch(() => revert?.())
 
     return () => {
       disposed = true
+      smootherRef.current = null
       revert?.()
     }
   }, [enabled])
 
-  return { wrapper, content }
+  const scrollToSection = useCallback((sectionId: string, headingId?: string) => {
+    const section = document.getElementById(sectionId)
+    const target = (headingId ? document.getElementById(headingId) : null) ?? section
+    if (!target) return
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const smoother = smootherRef.current
+
+    window.history.replaceState(
+      { ...window.history.state, __hashScrollIntoViewOptions: false },
+      '',
+      `#${sectionId}`,
+    )
+
+    if (smoother && !reducedMotion) {
+      if (wrapper.current && wrapper.current.scrollTop !== 0) {
+        wrapper.current.scrollTop = 0
+      }
+      smoother.scrollTo(target, true, 'top 112px')
+    } else {
+      target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })
+    }
+
+    programmaticFocusRef.current = target
+    try {
+      target.focus({ preventScroll: true })
+    } finally {
+      programmaticFocusRef.current = null
+    }
+  }, [])
+
+  return { wrapper, content, scrollToSection }
 }
 
 export function PublicLogoScene() {

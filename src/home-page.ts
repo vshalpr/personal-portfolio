@@ -173,10 +173,38 @@ const storedUrlSectionSchemas = {
   projects: createProjectsSectionSchema(createProjectItemSchema(true)),
 }
 
+export const skillIconKeys = ['mobile', 'monitor', 'cloud', 'dns', 'animation', 'stadia', 'palette'] as const
+export type SkillIconKey = (typeof skillIconKeys)[number]
+
+export const skillIconLabels: Record<SkillIconKey, string> = {
+  mobile: 'Mobile',
+  monitor: 'Monitor',
+  cloud: 'Cloud',
+  dns: 'Backend / Servers',
+  animation: 'Animation',
+  stadia: 'Gamepad',
+  palette: 'Design',
+}
+
+export function resolveSkillIcon(icon: SkillIconKey | undefined, title: string): SkillIconKey {
+  if (icon && (skillIconKeys as readonly string[]).includes(icon)) {
+    return icon
+  }
+  const normalized = title.toLowerCase()
+  if (/\b(mobile|android|ios|expo|flutter|react native)\b/.test(normalized)) return 'mobile'
+  if (/\b(cloud|deploy\w*|docker|linux|infra\w*|devops|cloudflare|vercel)\b/.test(normalized)) return 'cloud'
+  if (/\b(game|games|unity|unreal|godot|physics)\b/.test(normalized)) return 'stadia'
+  if (/\b(animat\w*|motion|gsap|shader|3d|three\.?js)\b/.test(normalized)) return 'animation'
+  if (/\b(backend|server|database|databases|sql|postgres\w*|mongo\w*|node\.?js|express|api|apis|dns)\b/.test(normalized)) return 'dns'
+  if (/\b(design|designing|figma|ui|ux|palette)\b/.test(normalized)) return 'palette'
+  return 'monitor'
+}
+
 export const skillGroupSchema = z
   .object({
     title: requiredText('Group title', 120),
     description: requiredText('Group description', 500),
+    icon: z.enum(skillIconKeys).optional(),
     skills: z
       .array(requiredText('Skill', 50))
       .min(1, 'Add at least one skill.')
@@ -310,24 +338,32 @@ export const defaultHomeSections: HomeSections = {
     intro: 'Core technologies and disciplines I use to take products from idea to production.',
     groups: [
       {
-        title: 'Full-Stack Web Development',
-        description: 'Building end-to-end web applications with modern full-stack frameworks and typed APIs.',
-        skills: ['TypeScript', 'Node.js', 'Express.js', 'REST APIs', 'MERN Stack'],
+        title: 'Full-Stack Development',
+        description:
+          'Building scalable, end-to-end applications with modern frameworks, robust APIs, and reliable database architectures.',
+        icon: 'monitor',
+        skills: ['TypeScript', 'React.js', 'Next.js', 'Node.js', 'PostgreSQL', 'Drizzle ORM', 'REST APIs'],
       },
       {
-        title: 'Frontend & UI Engineering',
-        description: 'Creating dynamic, responsive, and accessible interfaces with modern React toolchains.',
-        skills: ['React.js', 'Next.js', 'TanStack Start', 'Tailwind CSS', 'Figma'],
+        title: 'Mobile App Development',
+        description:
+          'Developing native and cross-platform mobile applications with intuitive interfaces and seamless user experiences.',
+        icon: 'mobile',
+        skills: ['React Native', 'Expo', 'Kotlin', 'Jetpack Compose', 'Room'],
       },
       {
-        title: 'Backend & Databases',
-        description: 'Designing secure server-side applications, schemas, and reliable data workflows.',
-        skills: ['PostgreSQL', 'MongoDB', 'Drizzle ORM', 'Prisma', 'Authentication'],
+        title: 'Cloud & Deployment',
+        description:
+          'Deploying and managing applications with containerized infrastructure, cloud services, and secure production environments.',
+        icon: 'cloud',
+        skills: ['Docker', 'Linux', 'Cloudflare', 'Vercel', 'Supabase', 'Caddy'],
       },
       {
-        title: 'Game Development & Problem Solving',
-        description: 'Creating interactive 2D/3D mechanics and solving complex algorithmic problems efficiently.',
-        skills: ['Unity', 'C#', 'C++', 'Data Structures', 'Algorithms'],
+        title: 'Game Development',
+        description:
+          'Creating interactive 2D and 3D experiences through gameplay programming, 3D modelling, and optimized game mechanics.',
+        icon: 'stadia',
+        skills: ['Unity', 'C#', 'C++', 'Blender', '3D Modelling'],
       },
     ],
   },
@@ -388,6 +424,12 @@ const skillsFields: readonly AdminDocumentField[] = [
     itemFields: [
       { key: 'title', label: 'Group title', type: 'text', required: true },
       { key: 'description', label: 'Group description', type: 'textarea', required: true },
+      {
+        key: 'icon',
+        label: 'Icon',
+        type: 'select',
+        options: skillIconKeys.map((value) => ({ label: skillIconLabels[value], value })),
+      },
       { key: 'skills', label: 'Skills', type: 'text', required: true, valueType: 'string[]' },
     ],
   },
@@ -552,6 +594,7 @@ export function normalizeHomeSection<K extends HomeSectionKey>(
         groups: skills.groups.map((group) => ({
           title: group.title.trim(),
           description: group.description.trim(),
+          ...(group.icon ? { icon: group.icon } : {}),
           skills: group.skills.map((skill) => skill.trim()).filter(Boolean),
         })),
       } as HomeSections[K]

@@ -1,7 +1,9 @@
 @import "tailwindcss" source(none);
+@import "tw-animate-css";
 
 @source "./components/public-home.tsx";
 @source "./components/public-home-motion.tsx";
+@source "./components/ui/popover.tsx";
 
 @theme {
   --font-public-body: Outfit, system-ui, sans-serif;
@@ -10,6 +12,11 @@
   --text-public-hero: clamp(2.49rem, 1.616rem + 4.362vw, 6.36rem);
   --text-public-section: clamp(2.07rem, 1.527rem + 2.731vw, 4.5rem);
   --text-public-tile: clamp(1.2rem, 1.112rem + .44vw, 1.59rem);
+  --color-popover: #141414c9;
+  --color-popover-foreground: #f5f5f5;
+  --color-foreground: #f5f5f5;
+  --color-muted-foreground: #a3a3a3;
+  --radius-xl: 1.5rem;
   --animate-public-marquee: public-marquee 28s linear infinite;
 
   @keyframes public-marquee {
