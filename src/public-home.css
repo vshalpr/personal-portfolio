@@ -3,6 +3,7 @@
 
 @source "./components/public-home.tsx";
 @source "./components/public-home-motion.tsx";
+@source "./components/public-projects-section.tsx";
 @source "./components/public-contact-section.tsx";
 @source "./components/ui/popover.tsx";
 

@@ -167,10 +167,11 @@ const createProjectsSectionSchema = (itemSchema: ReturnType<typeof createProject
 export const aboutSectionSchema = createAboutSectionSchema()
 export const projectItemSchema = createProjectItemSchema()
 export const projectsSectionSchema = createProjectsSectionSchema(projectItemSchema)
+export const storedProjectsSectionSchema = createProjectsSectionSchema(createProjectItemSchema(true))
 
 const storedUrlSectionSchemas = {
   about: createAboutSectionSchema(true),
-  projects: createProjectsSectionSchema(createProjectItemSchema(true)),
+  projects: storedProjectsSectionSchema,
 }
 
 export const skillIconKeys = ['mobile', 'monitor', 'cloud', 'dns', 'animation', 'stadia', 'palette'] as const
@@ -294,53 +295,55 @@ export const defaultHomeSections: HomeSections = {
   },
   projects: {
     heading: 'Highlighting My Best Work',
-    intro: 'Selected full-stack projects focused on developer tools, learning platforms, and web applications.',
+    intro: 'Selected projects spanning full-stack web apps, reusable packages, and indie game development.',
     items: [
       {
-        title: 'Web Weaver',
-        summary: 'No-code website builder.',
+        title: 'Gully Score',
+        summary: 'Offline-first Android app for scoring gully cricket matches.',
         description:
-          'Web Weaver makes website building effortless—no coding needed. Customize templates with just a few clicks. Note: The project is still in development and may not work as intended.',
+          'A native Android cricket scoring app built with Kotlin and Jetpack Compose for local gully matches. Supports ball-by-ball scoring (runs, wides, no-balls, byes, leg-byes, and wickets), undo/redo, live run rate and target tracking, customizable match rules (team size, overs, last-player-bats, and extras), coin toss animation, match history, and resume/rematch flows persisted locally with Room.',
+        technologies: ['Kotlin', 'Jetpack Compose', 'Material 3', 'Room', 'Navigation 3', 'KSP', 'Android'],
+        year: '2026',
+        imageUrl: '/portfolio/projects/gully-score.webp',
+        imageAlt: 'Gully Score Android app displayed on a smartphone mockup',
+        liveUrl: '',
+        repoUrl: 'https://github.com/vshalpr/gully-score',
+      },
+      {
+        title: 'Personal Portfolio',
+        summary: 'Full-stack portfolio with a custom admin dashboard and modular packages.',
+        description:
+          'A full-stack portfolio built with TanStack Start and deployed on Cloudflare Workers. Features a custom owner dashboard for editing and publishing Home sections and SEO metadata, a contact inbox with Cloudflare Turnstile and Resend email notifications, and reusable @vshalpr/* packages powered by PostgreSQL, Drizzle ORM, and Better Auth.',
         technologies: [
-          'Next.js',
-          'Tailwind CSS',
-          'Aceternity UI',
+          'TanStack Start',
+          'React',
           'TypeScript',
-          'MongoDB',
-          'Clerk',
-          'Cloudinary',
-          'Zustand',
-          'Prisma',
+          'Tailwind CSS',
+          'PostgreSQL',
+          'Drizzle ORM',
+          'Better Auth',
+          'Cloudflare Workers',
+          'Resend',
+          'Three.js',
+          'GSAP',
         ],
-        year: '2024',
-        imageUrl: '',
-        imageAlt: '',
-        liveUrl: 'https://web-weaver-psi.vercel.app/',
-        repoUrl: 'https://github.com/Neel3301/Web-Weaver',
+        year: '2026',
+        imageUrl: '/portfolio/projects/personal-portfolio.webp',
+        imageAlt: 'Personal Portfolio hero section displayed on a laptop mockup',
+        liveUrl: '',
+        repoUrl: 'https://github.com/vshalpr/personal-portfolio',
       },
       {
-        title: 'PsychoCoders',
-        summary: 'Practice DSA.',
+        title: 'Shadow Sphere',
+        summary: '2D physics-based Unity platformer built with URP.',
         description:
-          'PsychoCoders makes DSA practice engaging, with a profile dashboard to track progress and problem-solving stats by difficulty. Solve problems in C++, Java, or Python.',
-        technologies: ['React.js', 'Tailwind CSS', 'Node.js', 'Express.js', 'MongoDB'],
+          'A 2D physics-based platformer built in Unity 6 with the Universal Render Pipeline (URP), Cinemachine, and the new Input System. Navigate a rolling sphere past moving blades, spikes, lava pools, and illusory walls while collecting rotating pickups and triggering destructible box physics.',
+        technologies: ['Unity 6', 'C#', 'URP', 'Cinemachine', 'Input System', '2D Physics'],
         year: '2024',
-        imageUrl: '',
-        imageAlt: '',
-        liveUrl: 'https://psychocoders.vercel.app/',
-        repoUrl: 'https://github.com/vshalpr/PsychoCoders',
-      },
-      {
-        title: 'AnonNotes',
-        summary: 'Send anonymous messages.',
-        description:
-          'AnonNotes fosters anonymous, supportive communication, allowing users to send anonymous messages, questions, or notes to others. With secure storage and easy access, it ensures privacy while promoting kindness and connection.',
-        technologies: ['Next.js', 'Tailwind CSS', 'shadcn/ui', 'TypeScript', 'MongoDB', 'NodeMailer'],
-        year: '2024',
-        imageUrl: '',
-        imageAlt: '',
-        liveUrl: 'https://anonnotes.vercel.app/',
-        repoUrl: 'https://github.com/vshalpr/anonnotes',
+        imageUrl: '/portfolio/projects/shadow-sphere.webp',
+        imageAlt: 'Shadow Sphere 2D Unity platformer displayed on a smartphone mockup',
+        liveUrl: '',
+        repoUrl: '',
       },
     ],
   },

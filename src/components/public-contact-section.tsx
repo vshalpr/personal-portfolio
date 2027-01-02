@@ -1,3 +1,4 @@
+import { useHydrated } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowUpRightIcon, CheckCircle2Icon, GlobeIcon, LoaderCircleIcon, MailIcon, PhoneIcon, TriangleAlertIcon } from 'lucide-react'
 import { siGithub } from 'simple-icons'
@@ -288,6 +289,7 @@ export function PublicContactSection({
   turnstileSiteKey?: string
   hasPrecedingSection: boolean
 }) {
+  const hydrated = useHydrated()
   const idPrefix = useId()
   const nameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
@@ -317,6 +319,7 @@ export function PublicContactSection({
   }, [])
 
   const formAvailable = Boolean(turnstileSiteKey)
+  const fieldsDisabled = !hydrated || !formAvailable || submitting
   const hasSocialLinks = contact.socialLinks.length > 0
   const hasDirectContact = Boolean(contact.email || contact.phone)
   const telHref = contact.phone ? toTelHref(contact.phone) : null
@@ -339,7 +342,7 @@ export function PublicContactSection({
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!formAvailable || submitting) return
+    if (fieldsDisabled) return
 
     setStatus(null)
     const errors = validateFields(name, email, message)
@@ -436,7 +439,7 @@ export function PublicContactSection({
 
       <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-12 md:gap-4">
         <div className="public-tile w-full rounded-xl border border-neutral-800 bg-linear-to-br from-neutral-900/50 to-neutral-800/50 p-5 sm:p-6 md:col-span-7 md:p-8">
-          <form className="flex h-full flex-col gap-7" onSubmit={handleSubmit} noValidate>
+          <form className="flex h-full flex-col gap-7" method="post" onSubmit={handleSubmit} noValidate>
             <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 sm:gap-6">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor={`${idPrefix}-name`} className={labelClass}>
@@ -452,7 +455,7 @@ export function PublicContactSection({
                   maxLength={fieldLimits.name}
                   placeholder="Your name"
                   value={name}
-                  disabled={submitting || !formAvailable}
+                  disabled={fieldsDisabled}
                   aria-invalid={Boolean(fieldErrors.name) || undefined}
                   aria-describedby={fieldErrors.name ? `${idPrefix}-name-error` : undefined}
                   onChange={(event) => {
@@ -482,7 +485,7 @@ export function PublicContactSection({
                   maxLength={fieldLimits.email}
                   placeholder="you@example.com"
                   value={email}
-                  disabled={submitting || !formAvailable}
+                  disabled={fieldsDisabled}
                   aria-invalid={Boolean(fieldErrors.email) || undefined}
                   aria-describedby={fieldErrors.email ? `${idPrefix}-email-error` : undefined}
                   onChange={(event) => {
@@ -512,7 +515,7 @@ export function PublicContactSection({
                 maxLength={fieldLimits.message}
                 placeholder="Tell me about your project, question, or idea."
                 value={message}
-                disabled={submitting || !formAvailable}
+                disabled={fieldsDisabled}
                 aria-invalid={Boolean(fieldErrors.message) || undefined}
                 aria-describedby={fieldErrors.message ? `${idPrefix}-message-error` : undefined}
                 onChange={(event) => {
@@ -538,6 +541,7 @@ export function PublicContactSection({
                 tabIndex={-1}
                 autoComplete="off"
                 value={website}
+                disabled={fieldsDisabled}
                 onChange={(event) => setWebsite(event.currentTarget.value)}
               />
             </div>
@@ -612,7 +616,7 @@ export function PublicContactSection({
 
               <button
                 type="submit"
-                disabled={submitting || !formAvailable || turnstileStatus === 'error'}
+                disabled={fieldsDisabled || turnstileStatus === 'error'}
                 className={cn(
                   focusRing,
                   'group inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full border border-neutral-700 bg-neutral-900 px-8 py-3 font-medium text-neutral-100 transition-colors duration-300 hover:border-blue-600 hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60 sm:w-fit motion-reduce:transition-none',

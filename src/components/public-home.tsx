@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { ArrowUpRightIcon } from 'lucide-react'
 import { siAndroid, siExpress, siGithub, siKotlin, siNextdotjs, siNodedotjs, siPostgresql, siReact, siTypescript, siExpo } from 'simple-icons'
-import { resolveSkillIcon, type AboutSection, type ContactSection, type SkillsSection } from '../home-page'
+import { resolveSkillIcon, type AboutSection, type ContactSection, type ProjectsSection, type SkillsSection } from '../home-page'
 import { cn } from '../lib/utils'
 import { PublicContactSection } from './public-contact-section'
+import { PublicProjectsSection } from './public-projects-section'
 import { PublicGameVideo, PublicLogoScene, usePublicScrollMotion } from './public-home-motion'
 import {
   Popover,
@@ -39,21 +40,23 @@ const capabilities = [
 
 export function PublicHome({
   about,
+  projects,
   skills,
   contact,
   turnstileSiteKey,
   currentYear,
 }: {
   about?: AboutSection
+  projects?: ProjectsSection
   skills?: SkillsSection
   contact?: ContactSection
   turnstileSiteKey?: string
   currentYear?: number
 }) {
-  const { wrapper, content, scrollToSection } = usePublicScrollMotion(Boolean(about || skills || contact))
+  const hasSectionLinks = Boolean(about || projects || skills || contact)
+  const { wrapper, content, scrollToSection } = usePublicScrollMotion(hasSectionLinks, projects)
   const [menuOpen, setMenuOpen] = useState(false)
   const navigatingRef = useRef(false)
-  const hasSectionLinks = Boolean(about || skills || contact)
 
   function handleSectionNavigate(event: React.MouseEvent<HTMLAnchorElement>, sectionId: string, headingId: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
@@ -120,6 +123,15 @@ export function PublicHome({
                           onClick={(event) => handleSectionNavigate(event, 'about', 'public-about-heading')}
                         >
                           About
+                        </a>
+                      )}
+                      {projects && (
+                        <a
+                          href="#projects"
+                          className={cn(menuLink, focusRing)}
+                          onClick={(event) => handleSectionNavigate(event, 'projects', 'public-projects-heading')}
+                        >
+                          Projects
                         </a>
                       )}
                       {skills && (
@@ -220,12 +232,13 @@ export function PublicHome({
               </div>
             </section>
           )}
+          {projects && <PublicProjectsSection projects={projects} hasPrecedingSection={Boolean(about)} />}
           {skills && (
             <section
               className={cn(
                 container,
                 'scroll-mt-22 flex flex-col items-center justify-center gap-12 pb-[clamp(8rem,14vw,12rem)] md:gap-16',
-                !about && 'pt-[clamp(8rem,14vw,12rem)]',
+                !about && !projects && 'pt-[clamp(8rem,14vw,12rem)]',
               )}
               id="skills"
               aria-labelledby="public-skills-heading"
@@ -273,7 +286,7 @@ export function PublicHome({
             <PublicContactSection
               contact={contact}
               turnstileSiteKey={turnstileSiteKey}
-              hasPrecedingSection={Boolean(about || skills)}
+              hasPrecedingSection={Boolean(about || projects || skills)}
             />
           )}
           </main>
